@@ -609,7 +609,7 @@ async function hideProcess() {
 .drawer-heading {
   min-width: 0;
   h2 { margin: 2px 0; color: var(--text-color); font: 700 1.15rem 'Ubuntu Mono', monospace; overflow-wrap: anywhere; -webkit-text-stroke: .35px var(--surface-card); paint-order: stroke fill; }
-  small { display: block; margin-top: 2px; color: var(--surface-400); font: 600 .72rem 'Ubuntu Mono', monospace; overflow-wrap: anywhere; }
+  small { display: block; margin-top: 2px; color: var(--text-color-secondary); font: 600 .72rem 'Ubuntu Mono', monospace; overflow-wrap: anywhere; }
 }
 
 .drawer-close,
@@ -703,7 +703,7 @@ async function hideProcess() {
 
   time { grid-column: 1 / -1; color: var(--text-color-secondary); font-size: 0.74rem; }
   b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  span { color: var(--primary-color); font: 600 0.82rem 'Ubuntu Mono', monospace; }
+  span { color: var(--primary-ink); font: 600 0.82rem 'Ubuntu Mono', monospace; }
 }
 .usage-empty { padding: 28px 12px; text-align: center; color: var(--text-color-secondary); }
 
@@ -724,7 +724,7 @@ async function hideProcess() {
 .tag-draft-card { display: grid; gap: 11px; padding: 11px; border: 2px solid var(--surface-200); background: var(--surface-card); }
 .tag-input-row { display: grid; grid-template-columns: 1fr 36px; gap: 8px; }
 .tag-row-action { border: 2px solid var(--surface-200); background: transparent; color: var(--text-color); cursor: pointer; display: grid; place-items: center; overflow: hidden; transition: border-color 160ms ease, color 160ms ease, transform 160ms ease; }
-.tag-row-action:hover { border-color: var(--primary-color); color: var(--primary-color); transform: rotate(3deg); }
+.tag-row-action:hover { border-color: var(--primary-color); color: var(--primary-ink); transform: rotate(3deg); }
 .icon-morph-enter-active, .icon-morph-leave-active { transition: opacity 130ms ease, transform 180ms cubic-bezier(.2,.8,.2,1); }
 .icon-morph-enter-from { opacity: 0; transform: rotate(-90deg) scale(.55); }
 .icon-morph-leave-to { opacity: 0; transform: rotate(90deg) scale(.55); }

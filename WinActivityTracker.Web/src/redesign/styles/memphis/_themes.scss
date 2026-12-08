@@ -1,0 +1,39 @@
+// Design-System Canvas Background
+// Fluent 2 renders a soft Windows 11 Mica/Bloom ambient backdrop so translucent
+// cards and acrylic surfaces have tangible depth when opacity is lowered.
+// Material Design 3 renders a calm primary-tinted tonal surface canvas.
+
+.memphis-background {
+  background: transparent;
+}
+
+html[data-ui-style='fluent'] body {
+  background-color: var(--surface-ground);
+  background-image:
+    radial-gradient(ellipse 72% 520px at 14% -40px, color-mix(in oklab, var(--primary-color) 11%, transparent), transparent 74%),
+    radial-gradient(ellipse 62% 480px at 88% 12%, color-mix(in oklab, var(--accent-color) 8%, transparent), transparent 76%),
+    radial-gradient(ellipse 76% 480px at 52% 96%, color-mix(in oklab, var(--secondary-color) 7%, transparent), transparent 76%);
+  background-attachment: fixed;
+}
+
+// 深色模式云母底晕保持极克制的低透明度，避免在大屏深底上形成发灰发粉的雾斑与色带
+html[data-ui-style='fluent'].dark-mode body {
+  background-image:
+    radial-gradient(ellipse 76% 520px at 16% -60px, color-mix(in oklab, var(--primary-color) 6.5%, transparent), transparent 76%),
+    radial-gradient(ellipse 64% 480px at 88% 8%, color-mix(in oklab, var(--accent-color) 4.5%, transparent), transparent 78%),
+    radial-gradient(ellipse 74% 460px at 52% 100%, color-mix(in oklab, var(--secondary-color) 3.5%, transparent), transparent 78%);
+}
+
+// Material Design 3 保持纯净平面画布（浅色纯白、深色沉静深底）
+html[data-ui-style='md3'] body {
+  background-color: var(--surface-ground);
+  background-image: none;
+}
+
+// IsekaiJoucho 浅色主题专属云母底晕：呼应向日葵暖金与苍绿穹顶青碧
+html[data-ui-style='fluent'].theme-isekaijoucho body {
+  background-image:
+    radial-gradient(ellipse 68% 480px at 14% -40px, color-mix(in oklab, #EAD252 16%, transparent), transparent 74%),
+    radial-gradient(ellipse 62% 460px at 88% 10%, color-mix(in oklab, #49989B 12%, transparent), transparent 76%),
+    radial-gradient(ellipse 72% 460px at 50% 98%, color-mix(in oklab, #828A58 7%, transparent), transparent 76%);
+}

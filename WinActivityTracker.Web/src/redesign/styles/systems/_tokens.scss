@@ -1,0 +1,228 @@
+// Dual Design-System Tokens: Windows 11 Fluent 2 & Material Design 3 (Material You)
+// Controlled via <html data-ui-style="fluent | md3"> and <html class="dark-mode">.
+
+:root {
+  // Typography defaults
+  --ui-font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans SC', -apple-system, sans-serif;
+  --ui-font-mono: 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Microsoft YaHei UI', 'Noto Sans SC', monospace;
+
+  // Motion curves
+  --motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --motion-fast: 150ms;
+  --motion-normal: 220ms;
+
+  // Layout
+  --page-max-width: 1360px;
+
+  // Scrollbar colors (concrete contrast >= 3:1; never transition scrollbar-color)
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(96, 96, 96, 0.42);
+
+  // PrimeVue 4 InputText / InputNumber semantic variable bridge
+  --p-inputtext-background: var(--settings-input-bg);
+  --p-inputtext-color: var(--settings-input-text);
+  --p-inputtext-border-color: var(--control-border);
+  --p-inputtext-hover-border-color: color-mix(in oklab, var(--primary-color) 50%, var(--control-border));
+  --p-inputtext-focus-border-color: var(--primary-color);
+  --p-inputtext-border-radius: var(--radius-control);
+  --p-inputtext-padding-x: 12px;
+  --p-inputtext-padding-y: 8px;
+}
+
+html.dark-mode {
+  --scrollbar-thumb: rgba(180, 180, 195, 0.38);
+}
+
+// =============================================================================
+// WINDOWS 11 FLUENT 2 DESIGN SYSTEM
+// =============================================================================
+html[data-ui-style='fluent'],
+:root:not([data-ui-style]) {
+  --ui-font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Noto Sans SC', -apple-system, sans-serif;
+  --ui-font-mono: 'Cascadia Mono', 'Cascadia Code', 'Consolas', 'Microsoft YaHei UI', 'Noto Sans SC', monospace;
+
+  // Crisp Fluent corner radii
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-card: 8px;
+  --radius-control: 4px;
+  --radius-button: 4px;
+  --radius-chip: 4px;
+  --radius-pill: 9999px;
+  --radius-dialog: 8px;
+  --radius-drawer: 8px;
+  --radius-tooltip: 6px;
+
+  // Header & Card geometry (Fluent 2 Acrylic: blur + luminosity + subtle noise + dynamic tint)
+  --navbar-height: 58px;
+  --card-padding: 20px;
+  --card-border-width: 1px;
+  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
+  --card-blur: var(--fluent-card-blur-filter, blur(17px) saturate(145%) brightness(103%));
+  --card-acrylic-noise: var(--fluent-acrylic-noise, none);
+  --card-border-color: color-mix(in oklab, var(--border-color) 86%, transparent);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --card-shadow-hover: 0 3px 10px rgba(0, 0, 0, 0.065), 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  // Acrylic top banner & transient flyouts
+  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 80%), transparent);
+  --nav-blur: var(--fluent-nav-blur-filter, blur(27px) saturate(165%) brightness(104%));
+  --nav-acrylic-noise: var(--fluent-acrylic-noise, none);
+  --nav-border: 1px solid color-mix(in oklab, var(--border-color) 76%, transparent);
+
+  --flyout-bg: color-mix(in oklab, var(--surface-card) var(--fluent-flyout-alpha, 80%), transparent);
+  --flyout-blur: var(--fluent-flyout-blur-filter, blur(29px) saturate(170%) brightness(104%));
+  --flyout-border: 1px solid color-mix(in oklab, var(--border-color) 92%, transparent);
+  --flyout-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.07);
+
+  // Control fills & Fluent bevel stroke
+  --control-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
+  --control-bg-hover: var(--surface-100);
+  --control-border: color-mix(in oklab, var(--border-color) 95%, transparent);
+  --control-border-bottom: rgba(0, 0, 0, 0.18);
+  --control-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+
+  // Subtle state layers
+  --state-hover: rgba(0, 0, 0, 0.04);
+  --state-active: rgba(0, 0, 0, 0.07);
+  --backdrop-scrim: rgba(0, 0, 0, 0.34);
+
+  // ECharts bridge values (consumed in JS via getComputedStyle)
+  --chart-bar-radius: 4;
+  --chart-pie-radius: 4;
+  --chart-tooltip-radius: 6px;
+}
+
+html[data-ui-style='fluent'].dark-mode {
+  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
+  --card-blur: var(--fluent-card-blur-filter, blur(17px) saturate(145%) brightness(94%));
+  --card-border-color: rgba(255, 255, 255, 0.09);
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --card-shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.085);
+
+  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 80%), transparent);
+  --nav-blur: var(--fluent-nav-blur-filter, blur(27px) saturate(165%) brightness(92%));
+  --nav-border: 1px solid rgba(255, 255, 255, 0.08);
+
+  --flyout-bg: color-mix(in oklab, var(--surface-elevated, #323232) var(--fluent-flyout-alpha, 80%), transparent);
+  --flyout-blur: var(--fluent-flyout-blur-filter, blur(29px) saturate(170%) brightness(92%));
+  --flyout-border: 1px solid rgba(255, 255, 255, 0.11);
+  --flyout-shadow: 0 12px 34px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --control-bg: rgba(255, 255, 255, 0.055);
+  --control-bg-hover: rgba(255, 255, 255, 0.09);
+  --control-border: rgba(255, 255, 255, 0.09);
+  --control-border-bottom: rgba(255, 255, 255, 0.15);
+  --control-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --state-hover: rgba(255, 255, 255, 0.06);
+  --state-active: rgba(255, 255, 255, 0.10);
+  --backdrop-scrim: rgba(0, 0, 0, 0.56);
+}
+
+// =============================================================================
+// MATERIAL DESIGN 3 (MATERIAL YOU) DESIGN SYSTEM
+// =============================================================================
+html[data-ui-style='md3'] {
+  // Prioritize Noto Sans SC / Noto Sans CJK SC ahead of single-weight Roboto Medium
+  // so CJK & Latin share balanced stroke weights without faux-bolding.
+  --ui-font-sans: 'Google Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Segoe UI Variable Text', 'Microsoft YaHei UI', 'Roboto', system-ui, -apple-system, sans-serif;
+  --ui-font-display: 'Google Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Segoe UI Variable Display', 'Microsoft YaHei UI', 'Roboto', system-ui, sans-serif;
+  --ui-font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Roboto Mono', 'Consolas', 'Noto Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei UI', monospace;
+
+  // Expressive M3 corner shape scale
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-card: 24px;
+  --radius-control: 12px;
+  --radius-button: 9999px;
+  --radius-chip: 8px;
+  --radius-pill: 9999px;
+  --radius-dialog: 28px;
+  --radius-drawer: 28px;
+  --radius-tooltip: 12px;
+
+  // Header & Card geometry (Tonal elevation rather than harsh strokes)
+  --navbar-height: 64px;
+  --card-padding: 24px;
+  --card-border-width: 1px;
+  --card-bg: var(--surface-card);
+  --card-blur: none;
+  --card-acrylic-noise: none;
+  --card-border-color: color-mix(in oklab, var(--border-color) 42%, transparent);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --card-shadow-hover: 0 2px 6px 1px rgba(0, 0, 0, 0.055), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  // Tonal Surface App Bar & Elevated Surface Containers
+  --nav-bg: color-mix(in oklab, var(--surface-ground) 92%, transparent);
+  --nav-blur: blur(16px);
+  --nav-acrylic-noise: none;
+  --nav-border: 1px solid color-mix(in oklab, var(--border-color) 42%, transparent);
+
+  --flyout-bg: var(--surface-elevated, #FFFFFF);
+  --flyout-blur: none;
+  --flyout-border: 1px solid color-mix(in oklab, var(--border-color) 55%, transparent);
+  --flyout-shadow: 0 4px 12px 3px rgba(0, 0, 0, 0.11), 0 1px 3px rgba(0, 0, 0, 0.14);
+
+  // Control fills (crisp white elevated controls inside MD3 tonal surface cards)
+  --control-bg: var(--surface-elevated, #FFFFFF);
+  --control-bg-hover: var(--surface-100);
+  --control-border: color-mix(in oklab, var(--border-color) 78%, transparent);
+  --control-border-bottom: color-mix(in oklab, var(--border-color) 78%, transparent);
+  --control-shadow: none;
+
+  // M3 State Layer opacity tokens
+  --state-hover: color-mix(in oklab, var(--text-color) 8%, transparent);
+  --state-active: color-mix(in oklab, var(--text-color) 12%, transparent);
+  --backdrop-scrim: rgba(15, 13, 22, 0.38);
+
+  // ECharts bridge values
+  --chart-bar-radius: 10;
+  --chart-pie-radius: 8;
+  --chart-tooltip-radius: 14px;
+}
+
+html[data-ui-style='md3'].dark-mode {
+  --card-bg: var(--surface-card);
+  --card-border-color: color-mix(in oklab, var(--border-color) 45%, transparent);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.44);
+
+  --nav-bg: color-mix(in oklab, var(--surface-ground) 90%, transparent);
+  --nav-border: 1px solid color-mix(in oklab, var(--border-color) 36%, transparent);
+
+  --flyout-bg: var(--surface-elevated, #25242D);
+  --flyout-border: 1px solid color-mix(in oklab, var(--border-color) 50%, transparent);
+  --flyout-shadow: 0 8px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.36);
+
+  --control-bg: var(--surface-100);
+  --control-bg-hover: var(--surface-200);
+  --control-border: color-mix(in oklab, var(--border-color) 70%, transparent);
+  --control-border-bottom: color-mix(in oklab, var(--border-color) 70%, transparent);
+
+  --state-hover: color-mix(in oklab, var(--text-color) 9%, transparent);
+  --state-active: color-mix(in oklab, var(--text-color) 14%, transparent);
+  --backdrop-scrim: rgba(6, 5, 10, 0.62);
+}
+
+// =============================================================================
+// WINDOWS FORCED COLORS (HIGH CONTRAST) FALLBACKS
+// =============================================================================
+@media (forced-colors: active) {
+  :root,
+  html[data-ui-style='fluent'],
+  html[data-ui-style='md3'] {
+    --card-border-color: CanvasText;
+    --control-border: ButtonBorder;
+    --focus-ring: Highlight;
+  }
+}

@@ -106,7 +106,7 @@ onUnmounted(() => {
 .setting-help-trigger:hover,
 .setting-help-trigger:focus-visible,
 .setting-help-trigger[aria-expanded="true"] {
-  color: var(--primary-color);
+  color: var(--primary-ink);
   transform: translateY(-1px);
   outline: none;
 }

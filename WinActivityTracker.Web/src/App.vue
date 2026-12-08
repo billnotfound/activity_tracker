@@ -43,7 +43,7 @@
     <main class="main-content memphis-background">
       <div class="page-container">
         <router-view v-slot="{ Component, route: viewRoute }">
-          <PageTransition v-if="Component" :component="Component" :route-key="viewRoute.path" />
+          <PageTransition v-if="Component" :component="Component" :route-key="viewRoute.path" :page-transition="pageTransition" />
         </router-view>
       </div>
     </main>
@@ -65,7 +65,7 @@ import timerIconRaw from './ico/timer.svg?raw'
 import settingsIconRaw from './ico/settings.svg?raw'
 
 const { t } = useI18n()
-const { isDark, toggleDark, activeTheme, overrides } = useTheme()
+const { isDark, toggleDark, activeTheme, overrides, pageTransition } = useTheme()
 const route = useRoute()
 
 // Brand icon raw SVG content changes based on current route
@@ -175,7 +175,7 @@ watch(() => route.path, releaseNavAttraction)
       width: 28px;
       height: 28px;
       display: block;
-      color: color-mix(in srgb, var(--primary-color) 80%, transparent);
+      color: var(--primary-color);
       transition: color 0.3s;
 
       :deep(svg) {
@@ -223,7 +223,7 @@ watch(() => route.path, releaseNavAttraction)
   top: 0;
   left: 0;
   height: 100%;
-  border: 3px solid color-mix(in srgb, var(--text-color) 80%, transparent);
+  border: var(--frame-width) solid var(--line-strong);
   pointer-events: none;
   box-shadow: 0 0 0 transparent;
   z-index: 0;
@@ -249,7 +249,6 @@ watch(() => route.path, releaseNavAttraction)
   color: var(--text-color);
   text-decoration: none;
   font-weight: 600;
-  letter-spacing: 0.5px;
   font-size: 0.9rem;
   border: 2px solid transparent;
   background: transparent;
@@ -258,7 +257,6 @@ watch(() => route.path, releaseNavAttraction)
   @media (max-width: 768px) {
     padding: 8px 12px;
     font-size: 0.8rem;
-    letter-spacing: 0.3px;
   }
 
   &:hover,
@@ -331,12 +329,14 @@ watch(() => route.path, releaseNavAttraction)
 }
 
 .page-color-wash {
+  // Tints the page ground only. A negative layer keeps cards, inputs and
+  // charts on their real surface color instead of washing them as well.
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: -1;
   pointer-events: none;
   background: var(--primary-color);
-  opacity: 0.03;
+  opacity: 0.04;
   transition: background-color 0.3s ease;
 }
 

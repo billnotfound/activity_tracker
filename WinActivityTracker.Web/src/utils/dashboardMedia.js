@@ -11,6 +11,8 @@ export function buildDisplayMedia(media, { now = Date.now(), formatDuration, for
     const durationSeconds = Math.max(1, rawSeconds)
     return {
       ...item,
+      // Open session (no end yet). Used only to highlight the row that is live.
+      isActive: !item.endTime,
       recordCount,
       anomalousRecordCount: isAnomalous ? Math.max(1, reportedAnomalyCount) : 0,
       isAnomalous,
@@ -36,6 +38,7 @@ export function buildDisplayMedia(media, { now = Date.now(), formatDuration, for
         ? formatAnomaly(current.recordCount)
         : formatDuration(current.durationSec)
       if (item.endTime) current.endTime = item.endTime
+      current.isActive = item.isActive
     } else {
       merged.push(current)
       current = { ...item }
@@ -45,7 +48,7 @@ export function buildDisplayMedia(media, { now = Date.now(), formatDuration, for
   return merged
 }
 
-export function buildMediaRing(media, fromDate, toDate, successColor, isToday) {
+export function buildMediaRing(media, fromDate, toDate, successColor, isToday, trackColor = 'transparent', segmentBorderRadius = 0) {
   const periodStart = fromDate instanceof Date ? fromDate.getTime() : new Date(`${fromDate}T00:00:00`).getTime()
   const end = toDate instanceof Date ? toDate.getTime() : new Date(`${toDate}T23:59:59`).getTime()
   const periodEnd = isToday
@@ -74,7 +77,9 @@ export function buildMediaRing(media, fromDate, toDate, successColor, isToday) {
       segments.push({
         value: (segmentStart - cursor) / 1000,
         name: '',
-        itemStyle: { color: 'transparent', borderWidth: 0 },
+        silent: true,
+        itemStyle: { color: trackColor, borderWidth: 0 },
+        emphasis: { disabled: true },
         tooltip: { show: false },
         _type: 'gap',
       })
@@ -82,7 +87,11 @@ export function buildMediaRing(media, fromDate, toDate, successColor, isToday) {
     segments.push({
       value: Math.max(1, (item._end - segmentStart) / 1000),
       name: item.title,
-      itemStyle: { color: successColor, borderWidth: 0 },
+      itemStyle: {
+        color: successColor,
+        borderWidth: 0,
+        ...(segmentBorderRadius ? { borderRadius: segmentBorderRadius } : {}),
+      },
       _type: 'media',
       _media: { title: item.title, artist: item.artist, appName: item.appName },
     })
@@ -92,7 +101,9 @@ export function buildMediaRing(media, fromDate, toDate, successColor, isToday) {
     segments.push({
       value: (periodEnd - cursor) / 1000,
       name: '',
-      itemStyle: { color: 'transparent', borderWidth: 0 },
+      silent: true,
+      itemStyle: { color: trackColor, borderWidth: 0 },
+      emphasis: { disabled: true },
       tooltip: { show: false },
       _type: 'gap',
     })

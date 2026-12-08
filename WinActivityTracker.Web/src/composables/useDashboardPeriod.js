@@ -89,6 +89,23 @@ export function useDashboardPeriod({ onDateChange }) {
     wheelDay.value = next.getDate()
   }
 
+  function selectDate(date) {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return
+    const next = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    if (earliestDate.value) {
+      const earliest = new Date(earliestDate.value)
+      earliest.setHours(0, 0, 0, 0)
+      if (+next < +earliest) return
+    }
+    const todayEnd = currentCalendar()
+    todayEnd.setHours(23, 59, 59, 999)
+    if (+next > +todayEnd) return
+
+    wheelYear.value = next.getFullYear()
+    wheelMonth.value = next.getMonth() + 1
+    wheelDay.value = next.getDate()
+  }
+
   function resetDateToToday() {
     const now = currentCalendar()
     calendarNow.value = now
@@ -142,6 +159,10 @@ export function useDashboardPeriod({ onDateChange }) {
     const endDate = new Date(year, month - 1, day)
     const to = toLocalDateString(endDate)
     if (period.value === 'today') return [pickDate.value, pickDate.value]
+    if (period.value === 'last24h') {
+      const now = new Date()
+      return [toLocalDateString(addLocalDays(now, -1)), toLocalDateString(now)]
+    }
 
     let startDate
     switch (period.value) {
@@ -166,6 +187,10 @@ export function useDashboardPeriod({ onDateChange }) {
   }
 
   function periodBounds() {
+    if (period.value === 'last24h') {
+      const end = new Date()
+      return [new Date(end.getTime() - 24 * 3600 * 1000), end]
+    }
     const [from, to] = periodRange()
     return activityBounds(from, to, effectiveDayStart.value)
   }
@@ -176,6 +201,7 @@ export function useDashboardPeriod({ onDateChange }) {
     isToday,
     pickDate,
     earliestDate,
+    calendarNow,
     wheelYear,
     wheelMonth,
     wheelDay,
@@ -183,6 +209,7 @@ export function useDashboardPeriod({ onDateChange }) {
     monthOptions,
     dayOptions,
     carryDate,
+    selectDate,
     resetDateToToday,
     refreshCalendar,
     periodButtonsRef,

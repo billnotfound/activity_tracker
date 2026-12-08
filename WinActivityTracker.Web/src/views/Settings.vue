@@ -3,12 +3,18 @@
 -->
 <template>
   <div class="settings-page" :data-page-ready="initialRenderReady">
-    <h2 class="page-title">{{ t('settings.pageTitle') }}</h2>
-
-    <!-- Connection status -->
-    <div class="status-banner mb-3" :class="statusClass">
+    <!-- Title + connection status. A healthy connection is a quiet chip;
+         only a problem gets the full-width banner. -->
+    <div class="page-head">
+      <h2 class="page-title">{{ t('settings.pageTitle') }}</h2>
+      <span class="status-chip" :class="statusClass" role="status">
+        <LoaderCircle v-if="saving" :size="14" class="spin" aria-hidden="true" />
+        <span v-else class="status-dot" aria-hidden="true"></span>
+        {{ statusText }}
+      </span>
+    </div>
+    <div v-if="statusClass !== 'success'" class="status-banner mb-3" :class="statusClass">
       {{ statusText }}
-      <span v-if="saving" class="spinner">⏳</span>
     </div>
 
     <UiNotice v-if="feedback" :tone="feedbackTone">{{ feedback }}</UiNotice>
@@ -33,6 +39,22 @@
       <!-- Appearance Tab -->
       <TabPanel value="appearance">
         <MemphisCard>
+          <h3 class="section-title">{{ t('settings.appearance.uiStyle') }}</h3>
+          <select
+            id="ui-style-select"
+            name="uiStyle"
+            value="classic"
+            class="memphis-select style-select"
+            :aria-label="t('settings.appearance.uiStyle')"
+            @change="onUiStyleChange($event.target.value)"
+          >
+            <option value="classic">{{ t('settings.appearance.style.classic.option') }}</option>
+            <option value="fluent">{{ t('settings.appearance.style.fluent.option') }}</option>
+            <option value="md3">{{ t('settings.appearance.style.md3.option') }}</option>
+          </select>
+
+          <div class="divider"></div>
+
           <h3 class="section-title">{{ t('settings.card.language') }}</h3>
           <select :value="locale" class="memphis-select language-select" @change="setLocale($event.target.value)">
             <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
@@ -470,6 +492,7 @@ import { ref, inject, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '../i18n/index.js'
 import { useTheme } from '../composables/useTheme.js'
+import { switchUiStyle } from '../composables/useUiEdition.js'
 import { useSettingsTheme } from '../composables/useSettingsTheme.js'
 import { useSettingsData } from '../composables/useSettingsData.js'
 import { thirdPartyResources } from '../data/thirdPartyResources.js'
@@ -485,11 +508,15 @@ import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import InputNumber from 'primevue/inputnumber'
 import Button from 'primevue/button'
-import { ArrowRight, Grid, RefreshCw, Image, Trash2, X, Check, Plus } from '@lucide/vue'
+import { ArrowRight, Grid, RefreshCw, Image, Trash2, X, Check, Plus, LoaderCircle } from '@lucide/vue'
 
 const apiBase = inject('apiBase')
 const { t, locale, setLocale } = useI18n()
 const theme = useTheme()
+function onUiStyleChange(value) {
+  if (value === 'classic') return
+  switchUiStyle(value)
+}
 const {
   nightOwl, dayStartTime, effectiveDayStart, activityDayLoaded, activityDaySaving,
   activityDayError, saveActivityDay, loadActivityDay,

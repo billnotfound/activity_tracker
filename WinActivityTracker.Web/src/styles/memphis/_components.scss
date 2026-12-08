@@ -7,7 +7,7 @@
 // Border uses text-color (dark in light themes, light in dark themes) for natural dark-mode adaptation.
 .memphis-card {
   background: var(--surface-card, $memphis-fallback-surface);
-  border: 3px solid color-mix(in srgb, var(--text-color) 80%, transparent);
+  border: var(--frame-width) solid var(--line-strong);
   padding: $memphis-spacing-lg;
   position: relative;
   overflow: visible;
@@ -66,7 +66,6 @@
   background: transparent;
   color: var(--text-color, $memphis-fallback-text);
   font-weight: 600;
-  letter-spacing: 0.5px;
   padding: 10px 20px;
   position: relative;
   overflow: hidden;
@@ -116,7 +115,6 @@
   color: var(--text-color, $memphis-fallback-text);
   font-weight: 600;
   font-size: 0.85rem;
-  letter-spacing: 0.5px;
   position: relative;
   transition: all $memphis-transition-fast;
   

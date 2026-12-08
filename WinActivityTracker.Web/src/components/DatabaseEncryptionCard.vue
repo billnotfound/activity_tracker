@@ -25,6 +25,7 @@
       >{{ t('settings.database.disableEncryption') }}</button>
     </div>
 
+    <Teleport to="body">
     <div v-if="dialog" class="enc-modal-backdrop" @click.self="closeDialog">
       <div class="enc-modal" role="dialog" aria-modal="true">
         <h4 class="enc-title">
@@ -69,6 +70,7 @@
         </template>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
 

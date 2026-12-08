@@ -4,13 +4,32 @@ import { ref, onMounted, onBeforeUnmount, nextTick, getCurrentInstance } from 'v
 export function useSelectionFrame(host, itemSelector, activeSelector) {
   const style = ref({ opacity: 0 })
   let target = null
+  let initialized = false
   let observer, mutations, frame
   function measure() {
     const root = host.value
     const item = target?.isConnected ? target : root?.querySelector(activeSelector)
     if (!root || !item) return
     const a = root.getBoundingClientRect(), b = item.getBoundingClientRect()
-    style.value = { opacity: 1, left: `${b.left-a.left+root.scrollLeft}px`, top: `${b.top-a.top+root.scrollTop}px`, width: `${b.width}px`, height: `${b.height}px` }
+    const next = {
+      opacity: 1,
+      left: `${b.left - a.left - root.clientLeft + root.scrollLeft}px`,
+      top: `${b.top - a.top - root.clientTop + root.scrollTop}px`,
+      width: `${b.width}px`,
+      height: `${b.height}px`,
+    }
+    if (!initialized) {
+      initialized = true
+      style.value = { ...next, transition: 'none' }
+      requestAnimationFrame(() => {
+        if (style.value.transition === 'none') {
+          const { transition: _, ...rest } = style.value
+          style.value = rest
+        }
+      })
+      return
+    }
+    style.value = next
   }
   function schedule() {
     if (typeof requestAnimationFrame === 'undefined') return

@@ -63,7 +63,7 @@
               <tr
                 v-for="m in displayMedia.slice().reverse()"
                 :key="m.id || m.startTime"
-                :class="{ playing: m.playbackStatus === 'Playing', anomalous: m.isAnomalous, selected: mediaMenuVisible && selectedMedia?.startTime === m.startTime }"
+                :class="{ playing: m.playbackStatus === 'Playing', live: m.isActive && m.playbackStatus === 'Playing', anomalous: m.isAnomalous, selected: mediaMenuVisible && selectedMedia?.startTime === m.startTime }"
                 tabindex="0"
                 @click="openMediaJump(m, $event)"
                 @contextmenu.prevent="openMediaJump(m, $event)"
@@ -1006,6 +1006,20 @@ async function getProcessIcon(processName, atTime) {
   return result
 }
 
+// Square fallback tile: first visible character of the program name on the
+// program's own color, with a readable foreground.
+function initialIcon(name, color) {
+  const fill = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#9A9A9A'
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(fill.slice(i, i + 2), 16) / 255)
+    .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4)
+  const ink = .2126 * r + .7152 * g + .0722 * b > .179 ? '#000000' : '#FFFFFF'
+  const letter = escapeHtml(Array.from(String(name || '?').replace(/\.exe$/i, '').trim())[0]?.toUpperCase() || '?')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">`
+    + `<rect width="32" height="32" fill="${fill}"/>`
+    + `<text x="16" y="16" dy=".35em" text-anchor="middle" font-family="Ubuntu, Microsoft YaHei UI, sans-serif" font-size="17" font-weight="700" fill="${ink}">${letter}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 async function renderCharts(data) {
   if (!focusChartRef.value) return
   const renderId = ++focusRenderId
@@ -1036,10 +1050,14 @@ async function renderCharts(data) {
   // Resolve CSS variables for ECharts (Canvas doesn't support CSS custom properties)
   const cs = getComputedStyle(document.documentElement)
   const textColor = cs.getPropertyValue('--text-color').trim()
+  const secondaryText = cs.getPropertyValue('--text-color-secondary').trim() || textColor
   const borderColor = cs.getPropertyValue('--border-color').trim()
   const surface200 = cs.getPropertyValue('--surface-200').trim()
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const primaryColor = cs.getPropertyValue('--primary-color').trim()
+  // Processes without an extracted icon get their initial on their own color
+  // instead of a grey "?" tile.
+  const iconImages = icons.map((icon, index) => icon || initialIcon(displayNames[index], colors[index]))
 
   // Focus duration chart
   if (!focusChart) {
@@ -1079,10 +1097,10 @@ async function renderCharts(data) {
           // Return image placeholder that will be replaced by rich text
           return `{img${index}|}`
         },
-        rich: icons.reduce((acc, icon, idx) => {
+        rich: iconImages.reduce((acc, icon, idx) => {
           acc[`img${idx}`] = {
             backgroundColor: {
-              image: icon || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiNDQ0NDQ0MiLz4KICA8dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTYiPj88L3RleHQ+Cjwvc3ZnPg=='
+              image: icon
             },
             height: iconSize,
             width: iconSize,
@@ -1096,8 +1114,8 @@ async function renderCharts(data) {
     yAxis: {
       type: 'value',
       name: t('dashboard.chart.durationAxis'),
-      nameTextStyle: { color: textColor, fontWeight: 600 },
-      axisLabel: { color: textColor },
+      nameTextStyle: { color: secondaryText, fontWeight: 400 },
+      axisLabel: { color: secondaryText },
       axisLine: { lineStyle: { color: borderColor, width: 2 } },
       splitLine: { lineStyle: { type: 'dashed', color: surface200 } },
     },
@@ -1149,6 +1167,8 @@ async function renderPieChart(data) {
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const primaryColor = cs.getPropertyValue('--primary-color').trim()
   const surface300 = cs.getPropertyValue('--surface-300').trim()
+  // Same outline as the bar chart and tag pie (black in light, muted in dark).
+  const chartStroke = cs.getPropertyValue('--border-color').trim() || textColor
 
   const [fromDate, toDate] = periodRange()
   const atTime = dashboardIconAtTime()
@@ -1161,7 +1181,7 @@ async function renderPieChart(data) {
       id: `${selectedOverviewProcess.value.processName}:${item.title}`,
       value: Number(item.totalSeconds),
       name: item.title,
-      itemStyle: { color: palette[index % palette.length], borderColor: textColor, borderWidth: 2 },
+      itemStyle: { color: palette[index % palette.length], borderColor: chartStroke, borderWidth: 2 },
       _processName: selectedOverviewProcess.value.processName,
       _displayName: selectedOverviewProcess.value.displayName,
       _title: item.title,
@@ -1180,7 +1200,7 @@ async function renderPieChart(data) {
       groupId: `other-${offset}`,
       value: item.totalSeconds,
       name: item.displayName || item.processName,
-      itemStyle: { color: icons[i].colorPrimary, borderColor: textColor, borderWidth: 2 },
+      itemStyle: { color: icons[i].colorPrimary, borderColor: chartStroke, borderWidth: 2 },
       _icon: icons[i].icon,
       _processName: item.processName,
       _type: 'focus',
@@ -1191,7 +1211,7 @@ async function renderPieChart(data) {
         groupId: `other-${offset + 5}`,
         value: otherSec,
         name: t('dashboard.pie.other'),
-        itemStyle: { color: surface300, borderColor: textColor, borderWidth: 2 },
+        itemStyle: { color: surface300, borderColor: chartStroke, borderWidth: 2 },
         _icon: null,
         _type: 'other',
       })
@@ -1265,7 +1285,7 @@ async function renderPieChart(data) {
           const m = params.data._media
           return `<div style="font-weight:600;margin-bottom:2px;color:${successColor}">${escapeHtml(m.title)}</div>
                   <div style="font-size:0.95em">${fmtShortDur(params.data.value)}</div>
-                  <div style="margin-top:2px;color:var(--surface-400)">${escapeHtml(m.artist || m.appName || '')}</div>`
+                  <div style="margin-top:2px;color: var(--text-color-secondary)">${escapeHtml(m.artist || m.appName || '')}</div>`
         }
         return ''
       },
@@ -1285,6 +1305,20 @@ async function renderPieChart(data) {
         },
       },
       ...(ringData.length ? [{
+        // Thin dial under the listening segments so they read as positions on
+        // today's elapsed time rather than loose fragments.
+        id: 'media-track',
+        name: 'media-track',
+        type: 'pie',
+        radius: ['64.5%', '65.5%'],
+        center: ['50%', '50%'],
+        data: [{ value: 1, name: '', itemStyle: { color: surface300, borderWidth: 0 } }],
+        label: { show: false },
+        silent: true,
+        animation: false,
+        tooltip: { show: false },
+        z: 1,
+      }, {
         id: 'media',
         name: 'media',
         type: 'pie',
@@ -1293,6 +1327,7 @@ async function renderPieChart(data) {
         data: ringData,
         label: { show: false },
         silent: false,
+        z: 2,
         emphasis: {
           scaleSize: 4,
         },
@@ -1400,6 +1435,15 @@ async function renderTagPieChart(items) {
       }
     })
   }
+  // Center pie + legend as one group instead of pinning the legend to the far
+  // edge (which left a wide empty gap on desktop cards).
+  const chartWidth = tagPieChart.getWidth() || tagPieChartRef.value.clientWidth || 400
+  const chartHeight = tagPieChart.getHeight() || 360
+  const radius = Math.min(chartWidth, chartHeight) * 0.31
+  const longestName = Math.max(4, ...chartData.map(item => Math.min(16, String(item.name || '').length)))
+  const legendWidth = Math.min(chartWidth * 0.42, 34 + longestName * 13)
+  const legendGap = Math.max(24, Math.min(56, chartWidth * 0.06))
+  const groupLeft = Math.max(12, (chartWidth - (radius * 2 + legendGap + legendWidth)) / 2)
   tagPieChart.setOption({
     animationDuration: 600,
     animationDurationUpdate: 450,
@@ -1408,10 +1452,14 @@ async function renderTagPieChart(items) {
     legend: {
       type: 'scroll',
       orient: 'vertical',
-      right: 6,
+      left: Math.round(groupLeft + radius * 2 + legendGap),
       top: 'middle',
       height: '75%',
-      textStyle: { color: textColor, fontFamily: 'Ubuntu' },
+      icon: 'rect',
+      itemWidth: 12,
+      itemHeight: 12,
+      itemGap: 12,
+      textStyle: { color: textColor, fontFamily: 'Ubuntu, Microsoft YaHei UI, sans-serif', fontSize: 13 },
       formatter: name => name.length > 16 ? `${name.slice(0, 15)}…` : name,
     },
     tooltip: {
@@ -1428,8 +1476,8 @@ async function renderTagPieChart(items) {
       name: t('dashboard.card.tagDurationPie'),
       type: 'pie',
       universalTransition: { enabled: true, divideShape: 'split' },
-      radius: '62%',
-      center: ['36%', '50%'],
+      radius: Math.round(radius),
+      center: [Math.round(groupLeft + radius), '50%'],
       data: chartData,
       label: { show: false },
       emphasis: { scaleSize: 6 },

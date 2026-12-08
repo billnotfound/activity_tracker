@@ -618,19 +618,19 @@ syncDurationFromDates()
 
 <style lang="scss" scoped>
 .time-range-picker {
+  // Sits on the page ground like the Dashboard period selector; the wheels
+  // carry their own frames, so an extra light box around them is redundant.
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 20px;
-  background: var(--surface-card);
-  border: 2px solid var(--surface-200);
+  padding: 4px 20px 8px;
 }
 
 .duration-display {
   display: flex;
   align-items: baseline;
   gap: 2px;
-  color: var(--primary-color);
+  color: var(--primary-ink);
   margin-bottom: 6px;
 
   &.easter-egg {
@@ -676,7 +676,7 @@ syncDurationFromDates()
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary-color);
+  color: var(--primary-ink);
   transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: width;
 

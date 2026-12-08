@@ -1,0 +1,657 @@
+// Main Entry Point — Dual Design System (Windows 11 Fluent 2 + Material Design 3)
+@use './systems/tokens';
+@use './systems/variants';
+@use '../../styles/memphis/variables' as *;
+@use '../../styles/memphis/animations';
+@use './memphis/components';
+@use './memphis/themes';
+@use './controls';
+
+// Targeted reset (avoids un-overridable universal margin/padding wipe)
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--primary-color);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--ui-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--surface-ground);
+  color: var(--text-color);
+  transition:
+    background-color var(--motion-normal) var(--motion-standard),
+    color var(--motion-normal) var(--motion-standard);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+code, pre, .code, .mono {
+  font-family: var(--ui-font-mono);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.page-title {
+  font-family: var(--ui-font-display);
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-color);
+  margin-bottom: 18px;
+}
+
+html[data-ui-style='md3'] .page-title {
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+// =============================================================================
+// PRIMEVUE ADAPTATION (FLUENT 2 + MATERIAL 3)
+// =============================================================================
+.p-component {
+  font-family: inherit;
+}
+
+.p-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--card-border-color);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+}
+
+.p-datatable {
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  overflow: hidden;
+
+  .p-datatable-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .p-datatable-thead > tr > th {
+    background: var(--surface-100);
+    color: var(--text-color-secondary);
+    border: 0;
+    border-bottom: 1px solid var(--card-border-color);
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 11px 14px;
+    text-align: left;
+  }
+
+  .p-datatable-tbody > tr {
+    border: 0;
+    background: transparent;
+    transition: background-color var(--motion-fast) var(--motion-standard);
+
+    &:hover {
+      background: var(--state-hover);
+    }
+
+    td {
+      color: var(--text-color);
+      padding: 10px 14px;
+      border: 0;
+      border-bottom: 1px solid color-mix(in oklab, var(--card-border-color) 72%, transparent);
+      vertical-align: middle;
+    }
+
+    &:last-child td {
+      border-bottom: 0;
+    }
+  }
+}
+
+// PrimeVue Tabs
+.p-tabs {
+  .p-tablist {
+    border: 0;
+    background: transparent;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 0;
+    margin-bottom: 20px;
+  }
+
+  .p-tabpanels {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+}
+
+// =============================================================================
+// ICON ACTION BUTTONS
+// =============================================================================
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  background: var(--control-bg);
+  color: var(--text-color);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--motion-fast) var(--motion-standard),
+    border-color var(--motion-fast) var(--motion-standard),
+    color var(--motion-fast) var(--motion-standard),
+    border-radius var(--motion-normal) var(--motion-standard),
+    transform 100ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--control-bg-hover);
+    border-color: color-mix(in oklab, var(--primary-color) 42%, var(--control-border));
+    color: var(--primary-color);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.primary {
+    background: var(--primary-color);
+    border-color: transparent;
+    color: var(--on-primary);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--primary-color) 88%, var(--text-color));
+      color: var(--on-primary);
+    }
+  }
+
+  &.secondary {
+    background: var(--control-bg);
+    color: var(--text-color);
+
+    &:hover:not(:disabled) {
+      color: var(--secondary-color);
+      border-color: color-mix(in oklab, var(--secondary-color) 45%, var(--control-border));
+    }
+  }
+
+  &.warning {
+    color: var(--warning-color);
+    border-color: color-mix(in oklab, var(--warning-color) 36%, var(--control-border));
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--warning-color) 14%, var(--surface-card));
+      border-color: var(--warning-color);
+      color: var(--warning-color);
+    }
+  }
+
+  &.danger {
+    color: var(--danger-color);
+    border-color: color-mix(in oklab, var(--danger-color) 34%, var(--control-border));
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--danger-color) 14%, var(--surface-card));
+      border-color: var(--danger-color);
+      color: var(--danger-color);
+    }
+  }
+
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+}
+
+html[data-ui-style='md3'] .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-color: transparent;
+  background: var(--surface-100);
+
+  &:hover:not(:disabled) {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    border-color: transparent;
+  }
+
+  &.primary {
+    background: var(--primary-color);
+    color: var(--on-primary);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--primary-color) 90%, var(--text-color));
+      color: var(--on-primary);
+    }
+  }
+
+  &.secondary {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+}
+
+// =============================================================================
+// NATIVE-FEELING DUAL SWITCHES (.icon-toggle)
+// Fluent 2: Windows 11 40x20 pill ToggleSwitch
+// Material 3: 52x32 expressive M3 Switch with expanding thumb + checkmark
+// =============================================================================
+.icon-toggle {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 180ms var(--motion-standard),
+    border-color 180ms var(--motion-standard),
+    width 200ms var(--motion-standard),
+    height 200ms var(--motion-standard);
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+// Fluent 2 ToggleSwitch
+html[data-ui-style='fluent'] .icon-toggle,
+:root:not([data-ui-style]) .icon-toggle {
+  width: 40px;
+  height: 20px;
+  border: 1.5px solid var(--text-color-secondary);
+  background: transparent;
+
+  svg {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--text-color-secondary);
+    transform: translateY(-50%);
+    transition:
+      transform 180ms var(--motion-decel),
+      width 140ms var(--motion-standard),
+      background-color 180ms var(--motion-standard);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--state-hover);
+
+    &::after {
+      width: 14px;
+    }
+  }
+
+  &.on {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+
+    &::after {
+      background: var(--on-primary);
+      transform: translate(19px, -50%);
+    }
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--primary-color) 90%, var(--text-color));
+
+      &::after {
+        transform: translate(17px, -50%);
+      }
+    }
+  }
+}
+
+// Material Design 3 Switch
+html[data-ui-style='md3'] .icon-toggle {
+  width: 52px;
+  height: 32px;
+  border: 2px solid var(--surface-400);
+  background: var(--surface-200);
+
+  // Thumb
+  &::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--surface-400);
+    transform: translateY(-50%);
+    transition:
+      transform 220ms var(--motion-decel),
+      width 200ms var(--motion-decel),
+      height 200ms var(--motion-decel),
+      left 220ms var(--motion-decel),
+      background-color 180ms var(--motion-standard);
+  }
+
+  // Icon sits inside thumb when checked
+  svg {
+    position: relative;
+    z-index: 2;
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+    opacity: 0;
+    transform: translateX(-10px) scale(0.5);
+    color: var(--primary-color);
+    transition:
+      opacity 160ms var(--motion-standard),
+      transform 220ms var(--motion-decel);
+  }
+
+  &:hover:not(:disabled)::before {
+    box-shadow: 0 0 0 8px color-mix(in oklab, var(--text-color) 8%, transparent);
+  }
+
+  &.on {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+
+    &::before {
+      left: 22px;
+      width: 24px;
+      height: 24px;
+      background: var(--on-primary);
+    }
+
+    &:hover:not(:disabled)::before {
+      box-shadow: 0 0 0 8px color-mix(in oklab, var(--primary-color) 14%, transparent);
+    }
+
+    svg {
+      opacity: 1;
+      transform: translateX(10px) scale(1);
+    }
+  }
+}
+
+.help-icon {
+  color: var(--text-color-secondary);
+  cursor: help;
+  vertical-align: -2px;
+  transition: color var(--motion-fast) var(--motion-standard);
+
+  &:hover {
+    color: var(--primary-color);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// =============================================================================
+// UTILITIES
+// =============================================================================
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-4 { gap: 16px; }
+.mb-3 { margin-bottom: 20px; }
+.mt-3 { margin-top: 20px; }
+
+// Reduced motion support
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// =============================================================================
+// DATABASE ENCRYPTION CARD & UNLOCK DIALOG (FLUENT 2 + MATERIAL 3)
+// =============================================================================
+.encryption-card {
+  .section-title {
+    font-family: var(--ui-font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text-color);
+  }
+
+  .help-text {
+    font-size: 0.88rem;
+    color: var(--text-color-secondary);
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+}
+
+.enc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--backdrop-scrim);
+  backdrop-filter: blur(4px);
+}
+
+.enc-modal {
+  width: min(480px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background-color: var(--flyout-bg);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
+  backdrop-filter: var(--flyout-blur);
+  color: var(--text-color);
+  border: var(--flyout-border);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--flyout-shadow);
+  padding: 24px;
+
+  .enc-title {
+    font-family: var(--ui-font-display);
+    font-size: 1.18rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .help-text {
+    font-size: 0.88rem;
+    color: var(--text-color-secondary);
+    line-height: 1.55;
+    margin-top: 6px;
+  }
+
+  .memphis-text-input {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
+    border-radius: var(--radius-control);
+    background: var(--settings-input-bg);
+    color: var(--settings-input-text);
+    font: inherit;
+    transition:
+      border-color var(--motion-fast) var(--motion-standard),
+      box-shadow var(--motion-fast) var(--motion-standard);
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    &::placeholder {
+      color: var(--settings-input-placeholder);
+    }
+  }
+
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .enc-label {
+    display: block;
+    margin-top: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .enc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 0.88rem;
+    color: var(--text-color-secondary);
+    cursor: pointer;
+  }
+
+  .enc-error {
+    color: var(--danger-color);
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin-top: 10px;
+  }
+
+  .enc-submit {
+    width: 100%;
+    min-height: 40px;
+    margin-top: 16px;
+    padding: 8px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: var(--primary-color);
+    color: var(--on-primary);
+    font: 600 0.9rem/1 var(--ui-font-sans);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-fast) var(--motion-standard),
+      transform 100ms ease;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--primary-color) 88%, var(--text-color));
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    &:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+  }
+
+  .enc-recovery-code {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed color-mix(in oklab, var(--primary-color) 55%, var(--card-border-color));
+    border-radius: var(--radius-control);
+    background: var(--surface-100);
+    font-family: var(--ui-font-mono);
+    font-size: 1.02rem;
+    letter-spacing: 0.08em;
+    word-break: break-all;
+    user-select: all;
+  }
+}
+
+html[data-ui-style='fluent'] .enc-modal .memphis-text-input:focus {
+  box-shadow: inset 0 -2px 0 0 var(--primary-color);
+}
+
+html[data-ui-style='md3'] .enc-modal .memphis-text-input:focus {
+  box-shadow: 0 0 0 1px var(--primary-color);
+}

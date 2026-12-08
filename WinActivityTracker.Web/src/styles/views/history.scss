@@ -17,13 +17,13 @@
   gap: 9px;
 
   span { flex: 1; }
-  b { font-family: 'Ubuntu Mono', monospace; color: var(--primary-color); }
+  b { font-family: 'Ubuntu Mono', monospace; color: var(--primary-ink); }
   button { min-height: 32px; padding: 5px 8px; border: 2px solid var(--surface-200); background: var(--surface-card); color: var(--text-color); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 }
 
 .timeline-card {
   min-height: 200px;
-  border: 3px solid color-mix(in srgb, var(--text-color) 80%, transparent) !important;
+  border: var(--frame-width) solid var(--line-strong) !important;
   box-shadow: 0 0 0 transparent;
   transition: transform 0.12s ease-out, box-shadow 0.15s ease-out;
 
@@ -67,18 +67,22 @@
 .card-title {
   font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: 0.5px;
   margin-bottom: 16px;
   color: var(--text-color);
-
-  small { margin-left: 9px; color: var(--text-color-secondary); font-size: .7rem; font-weight: 400; letter-spacing: 0; }
 }
 
+// Same chip as Dashboard's .chart-action-hint.
 .first-use-hint {
-  display: inline-block;
-  padding: 3px 7px;
-  border: 1px solid var(--primary-color);
-  color: var(--primary-color) !important;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 70%, transparent);
+  color: var(--primary-ink);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.4;
+  vertical-align: 0.15em;
   animation: hintArrive 420ms cubic-bezier(.2,.8,.2,1);
 }
 
@@ -244,7 +248,7 @@
   transform: translateY(-50%);
   border: 3px solid var(--primary-color);
   background: var(--surface-card);
-  color: var(--primary-color);
+  color: var(--primary-ink);
   display: grid;
   place-items: center;
   cursor: ew-resize;
@@ -298,16 +302,16 @@
   gap: 24px;
   justify-content: center;
   padding: 12px 0;
-  border-top: 2px solid var(--surface-200);
+  border-top: 1px solid var(--line-subtle);
 }
 
 .legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--text-color);
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
 }
 
 .legend-box {
@@ -338,7 +342,7 @@
 }
 
 :deep(.time-range-picker .wheel-frame:not(.frameless)) {
-  border-color: color-mix(in srgb, var(--text-color) 80%, transparent);
+  border-color: var(--line-strong);
   box-shadow: 0 0 0 transparent;
   transition:
     transform 0.12s ease-out,
@@ -370,18 +374,21 @@
   align-items: center;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px solid var(--surface-200);
+  border-top: 1px solid var(--line-subtle);
 }
 
 .timeline-view-controls select,
 .timeline-filter-input {
   min-height: 36px;
-  padding: 6px 9px;
-  border: 2px solid var(--surface-200);
-  background: var(--surface-card);
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  background: var(--settings-input-bg, var(--surface-card));
   color: var(--text-color);
-  font: 600 .82rem 'Ubuntu Mono', monospace;
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 400;
 }
+.timeline-view-controls select { cursor: pointer; }
 .timeline-view-controls select:focus,
 .timeline-filter-input:focus { outline: none; border-color: var(--primary-color); }
 .timeline-filter-input { width: min(360px, 52vw); }

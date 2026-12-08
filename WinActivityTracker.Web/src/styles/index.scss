@@ -17,7 +17,9 @@
 }
 
 body {
-  font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  // Ubuntu has no CJK glyphs; name the system CJK UI fonts explicitly so
+  // Chinese text does not fall through to an arbitrary browser default.
+  font-family: 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: var(--surface-ground, #FFFFFF);
   color: var(--text-color, #212529);
   transition: background-color 0.3s, color 0.3s;
@@ -37,6 +39,14 @@ code, pre, .code, .mono {
   --settings-input-bg: #FFFFFF;
   --settings-input-text: #000000;
   --settings-input-placeholder: #626262;
+
+  // Line system. Every frame (cards, selection frames, wheels) uses the same
+  // width and the same strong line; form controls and inner dividers use the
+  // lighter lines. Change --frame-width to restore the older 3px look.
+  --frame-width: 2px;
+  --line-strong: color-mix(in srgb, var(--text-color) 80%, transparent);
+  --line: var(--surface-300);
+  --line-subtle: var(--surface-200);
 }
 
 html.dark-mode {
@@ -44,6 +54,8 @@ html.dark-mode {
   --settings-input-bg: #181818;
   --settings-input-text: #FFFFFF;
   --settings-input-placeholder: #A0A0A0;
+  // Near-white frames on black are harsh; soften them in dark themes.
+  --line-strong: color-mix(in srgb, var(--text-color) 55%, transparent);
 }
 
 // Override PrimeVue default styles to match Memphis
@@ -56,7 +68,6 @@ html.dark-mode {
   border-radius: 0 !important;
   border-width: 2px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.5px;
   transition: all 0.2s ease !important;
   
   &:hover {
@@ -96,7 +107,6 @@ html.dark-mode {
     border: none !important;
     border-bottom: 2px solid var(--primary-color) !important;
     font-weight: 600 !important;
-    letter-spacing: 0.5px;
     font-size: 0.9rem;
   }
 
@@ -107,7 +117,6 @@ html.dark-mode {
 
     &:hover {
       background: var(--surface-100) !important;
-      transform: translateX(2px);
     }
 
     td {
@@ -119,7 +128,7 @@ html.dark-mode {
 // PrimeVue InputText override
 .p-inputtext {
   border-radius: 0 !important;
-  border: 2px solid var(--surface-200) !important;
+  border: 2px solid var(--line) !important;
   transition: all 0.2s ease !important;
   
   &:focus {
@@ -145,7 +154,6 @@ html.dark-mode {
       border: 2px solid transparent !important;
       background: transparent !important;
       font-weight: 600 !important;
-      letter-spacing: 0.5px;
       font-size: 0.9rem;
       padding: 12px 24px !important;
       transition: all 0.2s ease !important;
@@ -254,7 +262,7 @@ html.dark-mode {
   padding: 0;
   border: 2px solid var(--border-color);
   background: transparent;
-  color: var(--surface-400);
+  color: var(--text-color-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -301,13 +309,13 @@ html.dark-mode {
 }
 
 .help-icon {
-  color: var(--surface-400);
+  color: var(--text-color-secondary);
   cursor: help;
   vertical-align: -2px;
   transition: color 0.2s;
 
   &:hover {
-    color: var(--primary-color);
+    color: var(--primary-ink);
   }
 }
 
@@ -483,7 +491,7 @@ html.dark-mode {
   overflow: auto;
   background: var(--surface-card, #FFFFFF);
   color: var(--text-color);
-  border: 3px solid color-mix(in srgb, var(--text-color) 80%, transparent);
+  border: var(--frame-width) solid var(--line-strong);
   box-shadow: 6px 6px 0 color-mix(in srgb, var(--primary-color) 70%, transparent);
   padding: 24px;
 

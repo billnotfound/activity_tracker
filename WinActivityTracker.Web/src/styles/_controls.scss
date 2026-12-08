@@ -8,12 +8,15 @@
 .p-button.p-button:not(:disabled):hover, .p-button.p-button:not(:disabled):active { background:var(--button-bg); border-color:var(--button-border); color:var(--button-ink); }
 .p-button:disabled, button:disabled { opacity: .5; cursor: not-allowed; }
 .p-button:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
-.p-inputtext { padding: 8px 12px; min-height: 40px; color: var(--text-color); background: var(--surface-card); font: inherit; }
+// Doubled class: PrimeVue injects `.p-inputtext { padding: var(--p-inputtext-padding-y) ... }`
+// after this file. Without a preset those variables are undefined, so its
+// padding computes to 0 and number inputs had text touching the border.
+.p-inputtext.p-inputtext { padding: 8px 12px; min-height: 40px; color: var(--text-color); background: var(--surface-card); font: inherit; }
 .p-dialog-mask { position: fixed; inset: 0; background: #0006; z-index: 3000; }
 .p-dialog { max-width: min(600px, calc(100vw - 32px)); border: 3px solid var(--border-color); padding: 24px; background: var(--surface-card); color: var(--text-color); }
 .p-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .p-dialog-title { font-weight: 700; }
-.page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 24px; color: var(--text-color); }
+.page-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; color: var(--text-color); }
 .card-title, .section-title { font-size: 1.1rem; font-weight: 600; color: var(--text-color); }
 .icon-toggle.icon-toggle.on { color: var(--on-primary); }
 .icon-btn.icon-btn:hover:not(:disabled) { color: var(--on-primary); }

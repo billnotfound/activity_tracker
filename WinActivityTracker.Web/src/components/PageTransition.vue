@@ -44,15 +44,15 @@
 <script setup>
 import { ref, shallowRef, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { useTheme } from '../composables/useTheme.js'
 
 const props = defineProps({
   component: { type: [Object, Function], required: true },
   routeKey: { type: String, required: true },
+  pageTransition: { type: String, default: 'slide' },
 })
 
 const route = useRoute()
-const { pageTransition } = useTheme()
+const pageTransition = computed(() => props.pageTransition)
 const routeOrder = ['/', '/history', '/settings']
 const isForward = ref(true)
 const geometryLayers = shallowRef([{ key: props.routeKey, component: props.component, current: true }])

@@ -2672,7 +2672,7 @@ async function renderTimeline(myLoadId) {
             const durHr = Math.floor(durMin / 60)
             const durStr = durHr > 0 ? `${durHr}h ${durMin % 60}m` : `${durMin}m`
             return `<div style="font-weight:600;margin-bottom:4px;color:${secondaryColor};">${t('history.status.idlePeriod')}</div>
-                    <div style="margin-top:4px;color:var(--surface-400);">${t('common.duration')}: ${durStr}</div>`
+                    <div style="margin-top:4px;color: var(--text-color-secondary);">${t('common.duration')}: ${durStr}</div>`
           },
         },
       },
@@ -2693,7 +2693,7 @@ async function renderTimeline(myLoadId) {
               : t('history.status.shutdownEvent')
             return `<div style="font-weight:600;margin-bottom:4px;color:${secondaryColor};">${typeName}</div>
                     <div style="color:var(--text-color);">${toLocalTime(data.timestamp)}</div>
-                    <div style="margin-top:4px;color:var(--surface-400);">${t('common.duration')}: ${fmtShortDur(data.durationSeconds)}</div>`
+                    <div style="margin-top:4px;color: var(--text-color-secondary);">${t('common.duration')}: ${fmtShortDur(data.durationSeconds)}</div>`
           },
         },
       },
@@ -2738,7 +2738,7 @@ async function renderTimeline(myLoadId) {
           const media = data._mediaSession
           return `<div style="font-weight:600;margin-bottom:4px;color:${tooltipText};">${escapeHtml(media.title || media.appName)}</div>
                   <div style="font-size:.9em;">${escapeHtml(media.artist || media.appName || '')}</div>
-                  <div style="margin-top:4px;color:var(--primary-color);">${toLocalTime(media.startTime)} · ${fmtShortDur(data.durationSeconds)}</div>`
+                  <div style="margin-top:4px;color: var(--primary-ink);">${toLocalTime(media.startTime)} · ${fmtShortDur(data.durationSeconds)}</div>`
         }
 
         if (data._processSession) {
@@ -2755,12 +2755,12 @@ async function renderTimeline(myLoadId) {
                   <div style="margin-top:4px;color:var(--surface-500);">
                     ${toLocalTime(s.openTime)} - ${s.closeTime ? toLocalTime(s.closeTime) : t('history.status.now')}
                   </div>
-                  <div style="font-size:0.85em;color:var(--surface-400);">${escapeHtml(t('history.status.background'))} · ${escapeHtml(status)}</div>`
+                  <div style="font-size:0.85em;color: var(--text-color-secondary);">${escapeHtml(t('history.status.background'))} · ${escapeHtml(status)}</div>`
         }
 
         return `<div style="font-weight:600;margin-bottom:4px;font-family:'Ubuntu Mono';color:${tooltipText};-webkit-text-stroke:.3px ${tooltipBg};paint-order:stroke fill;">${escapeHtml(data.displayName || data.processName)}</div>
                 <div style="font-size:0.9em;">${escapeHtml(data.windowTitle)}</div>
-                <div style="margin-top:4px;color:var(--primary-color);">
+                <div style="margin-top:4px;color: var(--primary-ink);">
                   ${toLocalTime(data.timestamp)} · ${fmtShortDur(data.durationSeconds)}
                 </div>`
       }

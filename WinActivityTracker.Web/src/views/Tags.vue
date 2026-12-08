@@ -576,7 +576,6 @@ async function normalizeDb() {
 .card-title {
   font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: 0.5px;
   color: var(--text-color);
 }
 
@@ -627,7 +626,7 @@ async function normalizeDb() {
 .empty-state {
   text-align: center;
   padding: 32px;
-  color: var(--surface-400);
+  color: var(--text-color-secondary);
   font-style: italic;
 }
 

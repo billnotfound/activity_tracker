@@ -1,0 +1,529 @@
+// Shared Controls: Notices, Banners, PrimeVue Buttons, Inputs & Dialogs
+// Adapts smoothly between Windows 11 Fluent 2 and Material Design 3.
+
+.ui-notice {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--card-border-color);
+  background: var(--surface-100);
+  color: var(--text-color);
+  margin-bottom: 16px;
+  line-height: 1.55;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ui-notice.error {
+  border-color: color-mix(in oklab, var(--danger-color) 42%, transparent);
+  background: color-mix(in oklab, var(--danger-color) 10%, var(--card-bg));
+}
+
+.ui-notice.success {
+  border-color: color-mix(in oklab, var(--success-color) 42%, transparent);
+  background: color-mix(in oklab, var(--success-color) 10%, var(--card-bg));
+}
+
+.ui-notice.warning {
+  border-color: color-mix(in oklab, var(--warning-color) 44%, transparent);
+  background: color-mix(in oklab, var(--warning-color) 11%, var(--card-bg));
+}
+
+// Primary / Secondary / Danger / Text PrimeVue Buttons
+.p-button.p-button {
+  --button-bg: var(--primary-color);
+  --button-border: transparent;
+  --button-ink: var(--on-primary);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  min-height: 36px;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--button-ink);
+  cursor: pointer;
+  font: 500 0.88rem/1 var(--ui-font-sans);
+  letter-spacing: 0.01em;
+  box-shadow: var(--control-shadow);
+  transition:
+    background-color var(--motion-fast) var(--motion-standard),
+    border-color var(--motion-fast) var(--motion-standard),
+    box-shadow var(--motion-fast) var(--motion-standard),
+    border-radius var(--motion-normal) var(--motion-standard),
+    transform 100ms ease;
+}
+
+html[data-ui-style='md3'] .p-button.p-button {
+  min-height: 40px;
+  padding: 0 22px;
+  font-weight: 500;
+}
+
+.p-button.p-button:not(:disabled):hover {
+  background: color-mix(in oklab, var(--button-bg) 90%, var(--text-color));
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--primary-color) 24%, transparent);
+}
+
+.p-button.p-button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.p-button.p-button-secondary {
+  --button-bg: var(--control-bg);
+  --button-border: var(--control-border);
+  --button-ink: var(--text-color);
+  border-bottom-color: var(--control-border-bottom);
+}
+
+html[data-ui-style='md3'] .p-button.p-button-secondary {
+  --button-bg: var(--secondary-container);
+  --button-border: transparent;
+  --button-ink: var(--on-secondary-container);
+}
+
+.p-button.p-button-secondary:not(:disabled):hover {
+  background: var(--control-bg-hover);
+  box-shadow: none;
+}
+
+html[data-ui-style='md3'] .p-button.p-button-secondary:not(:disabled):hover {
+  background: color-mix(in oklab, var(--secondary-container) 90%, var(--text-color));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.p-button.p-button-text {
+  --button-bg: transparent;
+  --button-border: transparent;
+  --button-ink: var(--primary-color);
+  box-shadow: none;
+}
+
+.p-button.p-button-text:not(:disabled):hover {
+  background: var(--state-hover);
+  box-shadow: none;
+}
+
+.p-button.p-button-danger {
+  --button-bg: var(--danger-color);
+  --button-border: transparent;
+  --button-ink: #ffffff;
+}
+
+html.dark-mode .p-button.p-button-danger {
+  --button-ink: #2b070a;
+}
+
+.p-button.p-button-danger:not(:disabled):hover {
+  background: color-mix(in oklab, var(--danger-color) 88%, #000000);
+  box-shadow: 0 2px 6px color-mix(in oklab, var(--danger-color) 28%, transparent);
+}
+
+.p-button.p-button-sm {
+  min-height: 32px;
+  padding: 0 13px;
+  font-size: 0.82rem;
+}
+
+.p-button.p-button-lg {
+  min-height: 44px;
+  padding: 0 24px;
+  font-size: 0.95rem;
+}
+
+.p-button:disabled,
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.p-button:focus-visible,
+.icon-btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.p-inputtext.p-component,
+.p-inputnumber .p-inputnumber-input {
+  padding: 8px 12px !important;
+  min-height: 38px;
+  color: var(--settings-input-text);
+  background: var(--settings-input-bg);
+  border: 1px solid var(--control-border) !important;
+  border-bottom-color: var(--control-border-bottom) !important;
+  border-radius: var(--radius-control) !important;
+  font: inherit;
+  width: 100%;
+  transition:
+    border-color var(--motion-fast) var(--motion-standard),
+    box-shadow var(--motion-fast) var(--motion-standard);
+}
+
+.p-inputtext.p-component:focus,
+.p-inputnumber .p-inputnumber-input:focus {
+  outline: none;
+  border-color: var(--primary-color) !important;
+}
+
+html[data-ui-style='fluent'] .p-inputtext.p-component:focus,
+html[data-ui-style='fluent'] .p-inputnumber .p-inputnumber-input:focus {
+  box-shadow: inset 0 -2px 0 0 var(--primary-color);
+}
+
+html[data-ui-style='md3'] .p-inputtext.p-component:focus,
+html[data-ui-style='md3'] .p-inputnumber .p-inputnumber-input:focus {
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.p-dialog-mask {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop-scrim);
+  backdrop-filter: blur(4px);
+  z-index: 3000;
+}
+
+.p-dialog {
+  max-width: min(560px, calc(100vw - 32px));
+  border: var(--flyout-border);
+  border-radius: var(--radius-dialog);
+  padding: 24px;
+  background: var(--flyout-bg);
+  backdrop-filter: var(--flyout-blur);
+  color: var(--text-color);
+  box-shadow: var(--flyout-shadow);
+}
+
+.p-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.p-dialog-close-button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+
+  &:hover {
+    background: var(--state-hover);
+    color: var(--text-color);
+  }
+}
+
+.error-banner,
+.alert-banner,
+.status-banner {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.error-banner,
+.alert-banner.error {
+  background: color-mix(in oklab, var(--danger-color) 12%, var(--card-bg));
+  border-color: color-mix(in oklab, var(--danger-color) 38%, transparent);
+  color: var(--text-color);
+}
+
+.alert-banner.success {
+  background: color-mix(in oklab, var(--success-color) 12%, var(--card-bg));
+  border-color: color-mix(in oklab, var(--success-color) 38%, transparent);
+  color: var(--text-color);
+}
+
+.alert-banner.warning {
+  background: color-mix(in oklab, var(--warning-color) 13%, var(--card-bg));
+  border-color: color-mix(in oklab, var(--warning-color) 42%, transparent);
+  color: var(--text-color);
+}
+
+.status-banner.success {
+  background: color-mix(in oklab, var(--success-color) 8%, var(--card-bg));
+  border-color: color-mix(in oklab, var(--success-color) 26%, transparent);
+  color: var(--text-color);
+}
+
+.status-banner.warning {
+  background: color-mix(in oklab, var(--warning-color) 13%, var(--card-bg));
+  border-color: color-mix(in oklab, var(--warning-color) 38%, transparent);
+  color: var(--text-color);
+}
+
+// =============================================================================
+// Windows 11 Fluent 2 InfoBar
+// 按 WinUI InfoBar 规范：左侧实心状态图标 + 语义底色 + 4px 控件圆角 + 细描边；
+// 底色仍乘以 --fluent-card-alpha，使「透明度」滑块对横幅同样生效
+// =============================================================================
+$infobar-icon-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M4.7 8.3l2.2 2.2 4.4-4.6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E");
+$infobar-icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M8 4.2v4.9' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.7' r='1.05' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E");
+$infobar-icon-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E");
+$infobar-icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Ccircle cx='8' cy='4.7' r='1.05' fill='black'/%3E%3Cpath d='M8 7.2v4.6' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'/%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' mask='url(%23m)'/%3E%3C/svg%3E");
+
+html[data-ui-style='fluent'] {
+  // WinUI 浅色语义色（SystemFillColor*Background / SystemFillColor*）
+  --infobar-success-bg: #DFF6DD;
+  --infobar-success-icon: #0F7B0F;
+  --infobar-warning-bg: #FFF4CE;
+  --infobar-warning-icon: #9D5D00;
+  --infobar-error-bg: #FDE7E9;
+  --infobar-error-icon: #C42B1C;
+  --infobar-info-bg: #F6F6F6;
+  --infobar-info-icon: var(--primary-color);
+  --infobar-stroke: rgba(0, 0, 0, 0.0578);
+
+  .error-banner,
+  .alert-banner,
+  .status-banner,
+  .ui-notice {
+    --infobar-bg: var(--infobar-info-bg);
+    --infobar-icon-color: var(--infobar-info-icon);
+    --infobar-icon: #{$infobar-icon-info};
+    position: relative;
+    min-height: 48px;
+    padding: 13px 14px 13px 48px;
+    border-radius: 4px;
+    border: 1px solid var(--infobar-stroke);
+    background-color: color-mix(in srgb, var(--infobar-bg) var(--fluent-card-alpha, 80%), transparent);
+    background-image: var(--card-acrylic-noise, none);
+    background-size: 128px 128px;
+    backdrop-filter: var(--card-blur);
+    color: var(--text-color);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    justify-content: flex-start;
+    box-shadow: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 16px;
+      top: 15px;
+      width: 16px;
+      height: 16px;
+      background-color: var(--infobar-icon-color);
+      -webkit-mask: var(--infobar-icon) center / 16px 16px no-repeat;
+      mask: var(--infobar-icon) center / 16px 16px no-repeat;
+    }
+
+    > strong {
+      font-weight: 600;
+    }
+
+    // 关闭 / 重试等操作按钮靠右对齐，与 WinUI InfoBar 的操作区一致
+    > .close-btn,
+    > .p-button {
+      margin-inline-start: auto;
+    }
+
+    > .close-btn {
+      width: 32px;
+      height: 32px;
+      margin-block: -6px;
+      margin-inline-end: -6px;
+      border-radius: 4px;
+    }
+  }
+
+  .status-banner.success,
+  .alert-banner.success,
+  .ui-notice.success {
+    --infobar-bg: var(--infobar-success-bg);
+    --infobar-icon-color: var(--infobar-success-icon);
+    --infobar-icon: #{$infobar-icon-success};
+  }
+
+  .status-banner.warning,
+  .alert-banner.warning,
+  .ui-notice.warning {
+    --infobar-bg: var(--infobar-warning-bg);
+    --infobar-icon-color: var(--infobar-warning-icon);
+    --infobar-icon: #{$infobar-icon-warning};
+  }
+
+  .error-banner,
+  .alert-banner.error,
+  .ui-notice.error {
+    --infobar-bg: var(--infobar-error-bg);
+    --infobar-icon-color: var(--infobar-error-icon);
+    --infobar-icon: #{$infobar-icon-error};
+  }
+}
+
+// WinUI 深色语义色
+html[data-ui-style='fluent'].dark-mode {
+  --infobar-success-bg: #393D1B;
+  --infobar-success-icon: #6CCB5F;
+  --infobar-warning-bg: #433519;
+  --infobar-warning-icon: #FCE100;
+  --infobar-error-bg: #442726;
+  --infobar-error-icon: #FF99A4;
+  --infobar-info-bg: #2E2E2E;
+  --infobar-info-icon: color-mix(in srgb, var(--primary-color) 55%, #FFFFFF);
+  --infobar-stroke: rgba(255, 255, 255, 0.08);
+}
+
+.wta-chart-tooltip {
+  max-width: min(420px, calc(100vw - 24px));
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  border-radius: var(--chart-tooltip-radius) !important;
+  box-shadow: var(--flyout-shadow) !important;
+  padding: 10px 14px !important;
+
+  // ECharts 首次悬停前会把空 tooltip 容器直接挂载到 body 末尾且无定位样式，空节点时隐藏避免出现空白阴影条
+  &:empty {
+    display: none !important;
+  }
+}
+
+html[data-ui-style='fluent'] .wta-chart-tooltip {
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+.close-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+
+  &:hover {
+    background: var(--state-hover);
+  }
+}
+
+// Progressive-enhancement branded <select> (Chrome/Edge 135+ `appearance: base-select`)
+// Automatically degrades to native OS dropdown in unsupported browsers.
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    min-height: 38px;
+    border: 1px solid var(--control-border);
+    border-bottom-color: var(--control-border-bottom);
+    border-radius: var(--radius-control);
+    background: var(--settings-input-bg);
+    color: var(--settings-input-text);
+    font: 500 0.9rem/1.3 var(--ui-font-sans);
+    cursor: pointer;
+    transition:
+      border-color var(--motion-fast) var(--motion-standard),
+      background-color var(--motion-fast) var(--motion-standard);
+
+    &:hover {
+      background: var(--control-bg-hover);
+      border-color: color-mix(in oklab, var(--primary-color) 48%, var(--control-border));
+    }
+
+    &:focus-visible {
+      border-color: var(--primary-color);
+    }
+  }
+
+  select::picker-icon {
+    font-size: 0.72em;
+    margin-inline-start: 4px;
+    color: var(--text-color-secondary);
+    transition: transform 160ms var(--motion-standard);
+  }
+
+  select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  select::picker(select) {
+    min-width: anchor-size(width);
+    margin-block: 4px;
+    padding: 5px;
+    border: var(--flyout-border);
+    border-radius: var(--radius-md);
+    background-color: var(--flyout-bg);
+    background-image: var(--card-acrylic-noise, none);
+    background-size: 128px 128px;
+    backdrop-filter: var(--flyout-blur);
+    color: var(--text-color);
+    box-shadow: var(--flyout-shadow);
+  }
+
+  select option {
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--text-color);
+    font: 400 0.88rem/1.35 var(--ui-font-sans);
+    cursor: pointer;
+    outline: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition:
+      background-color var(--motion-fast) var(--motion-standard),
+      color var(--motion-fast) var(--motion-standard);
+
+    &:hover {
+      background: var(--state-hover);
+    }
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      background: var(--state-hover);
+      box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--primary-color) 65%, transparent);
+    }
+
+    &:checked {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+  }
+
+  select option::checkmark {
+    order: 2;
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+    color: var(--on-primary-container);
+    font-size: 0.9em;
+  }
+}

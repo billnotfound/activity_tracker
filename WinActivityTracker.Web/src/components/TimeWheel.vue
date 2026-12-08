@@ -233,7 +233,7 @@ onUnmounted(() => {
   height: 44px;
   overflow: hidden;
   background: transparent;
-  border: 3px solid var(--text-color);
+  border: var(--frame-width) solid var(--line-strong);
   box-shadow: 3px 3px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
   cursor: grab;
   transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
@@ -296,7 +296,7 @@ onUnmounted(() => {
     padding: 2px 8px;
     font-size: 0.7rem;
     font-weight: 700;
-    color: var(--primary-color);
+    color: var(--primary-ink);
     background: var(--surface-card);
     border: 2px solid var(--text-color);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
@@ -334,7 +334,7 @@ onUnmounted(() => {
   &.active {
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--primary-color);
+    color: var(--primary-ink);
     animation: wheelFlicker 0.18s ease;
 
     .suffix {

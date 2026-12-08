@@ -3,6 +3,56 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    try {
+      if (localStorage.getItem('wta-ui-edition') === 'redesign') {
+        var raw = localStorage.getItem('theme-settings-redesign');
+        var mode = 'system';
+        var style = 'fluent';
+        var lightStart = '07:00';
+        var darkStart = '19:00';
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s.uiStyle === 'md3') style = 'md3';
+          if (s.colorMode === 'system' || s.colorMode === 'light' || s.colorMode === 'dark' || s.colorMode === 'schedule') mode = s.colorMode;
+          else if (typeof s.isDark === 'boolean') mode = s.isDark ? 'dark' : 'light';
+          if (typeof s.scheduleLightStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleLightStart)) lightStart = s.scheduleLightStart;
+          if (typeof s.scheduleDarkStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleDarkStart)) darkStart = s.scheduleDarkStart;
+          if (s.fluentTransparency !== undefined && isFinite(Number(s.fluentTransparency))) {
+            var tr = Math.max(0, Math.min(100, Math.round(Number(s.fluentTransparency))));
+            document.documentElement.style.setProperty('--fluent-card-alpha', (100 - tr) + '%');
+          } else if (s.fluentOpacity !== undefined && isFinite(Number(s.fluentOpacity))) {
+            var op = Math.max(40, Math.min(100, Math.round(Number(s.fluentOpacity))));
+            document.documentElement.style.setProperty('--fluent-card-alpha', op + '%');
+          }
+        }
+        document.documentElement.dataset.uiStyle = style;
+        var parseMin = function (t, fb) {
+          var m = /^(\d{2}):(\d{2})$/.exec(t);
+          return m ? (+m[1] * 60 + +m[2]) : fb;
+        };
+        var dark = false;
+        if (mode === 'dark') dark = true;
+        else if (mode === 'system') dark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        else if (mode === 'schedule') {
+          var nowD = new Date();
+          var nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+          var lMin = parseMin(lightStart, 420);
+          var dMin = parseMin(darkStart, 1140);
+          if (lMin < dMin) dark = nowMin < lMin || nowMin >= dMin;
+          else if (lMin > dMin) dark = nowMin >= dMin && nowMin < lMin;
+        }
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'color-scheme';
+          document.head.appendChild(meta);
+        }
+        meta.content = mode === 'system' ? 'light dark' : (dark ? 'dark' : 'light');
+        if (dark) document.documentElement.classList.add('dark-mode');
+      }
+    } catch (e) {}
+  </script>
   <title>WinActivityTracker</title>
   <link rel="icon" id="favicon" type="image/svg+xml" href="/timer.svg" />
   <link rel="shortcut icon" id="shortcut-icon" type="image/svg+xml" href="/timer.svg" />

@@ -393,7 +393,7 @@ useFloatingMenuDismiss({
 .tag-chip-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; max-height: 158px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 4px 3px; }
 .tag-chip { position: relative; min-width: 0; min-height: 30px; padding: 4px 5px; border: 1px solid var(--surface-300); background: transparent; color: var(--text-color); display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: center; gap: 2px; cursor: pointer; font-size: .76rem; text-align: left; transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 160ms ease; }
 .tag-chip:hover { border-color: var(--primary-color); }
-.tag-chip.selected { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-card)); color: var(--primary-color); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--primary-color) 70%, transparent); }
+.tag-chip.selected { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-card)); color: var(--primary-ink); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--primary-color) 70%, transparent); }
 .tag-chip:active { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-color) 32%, transparent); }
 .tag-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-check-slot { width: 14px; height: 14px; display: grid; place-items: center; }

@@ -1,0 +1,132 @@
+// Surface Card & Shared Component Primitives
+// Preserves legacy class names (.memphis-card, .memphis-input, etc.) so every
+// view works seamlessly while rendering authentic Fluent 2 or Material 3 chrome.
+
+.memphis-card {
+  background-color: var(--card-bg);
+  border: var(--card-border-width) solid var(--card-border-color);
+  border-radius: var(--radius-card);
+  padding: var(--card-padding);
+  box-shadow: var(--card-shadow);
+  position: relative;
+  overflow: visible;
+  transition:
+    border-color var(--motion-normal) var(--motion-standard),
+    box-shadow var(--motion-normal) var(--motion-standard),
+    border-radius var(--motion-normal) var(--motion-standard);
+
+  &:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  &.variant-accent {
+    border-color: color-mix(in oklab, var(--accent-color) 36%, var(--card-border-color));
+  }
+
+  &.variant-secondary {
+    border-color: color-mix(in oklab, var(--secondary-color) 36%, var(--card-border-color));
+  }
+}
+
+html[data-ui-style='fluent'] .memphis-card {
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
+  backdrop-filter: var(--card-blur);
+
+  &:hover {
+    border-color: color-mix(in oklab, var(--text-color) 14%, var(--card-border-color));
+  }
+}
+
+html[data-dragging-opacity='1'] .memphis-card,
+html[data-dragging-opacity='1'] .app-header,
+html[data-dragging-opacity='1'] .status-banner,
+html[data-dragging-opacity='1'] .alert-banner,
+html[data-dragging-opacity='1'] .error-banner,
+html[data-dragging-opacity='1'] .ui-notice,
+html[data-dragging-opacity='1'] .settings-tabs-nav .p-tablist-tab-list {
+  transition: none !important;
+}
+
+html[data-ui-style='md3'] .memphis-card {
+  &:hover {
+    border-color: color-mix(in oklab, var(--primary-color) 22%, var(--card-border-color));
+  }
+}
+
+.memphis-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 18px;
+  border-radius: var(--radius-button);
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  background: var(--control-bg);
+  color: var(--text-color);
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-standard),
+    border-color var(--motion-fast) var(--motion-standard),
+    box-shadow var(--motion-fast) var(--motion-standard),
+    transform 100ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--control-bg-hover);
+    border-color: color-mix(in oklab, var(--primary-color) 42%, var(--control-border));
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+}
+
+.memphis-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in oklab, var(--primary-color) 28%, transparent);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 500;
+  font-size: 0.82rem;
+  transition: background-color var(--motion-fast) var(--motion-standard);
+}
+
+.memphis-input {
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  border-radius: var(--radius-control);
+  background: var(--settings-input-bg);
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  color: var(--text-color);
+  transition:
+    border-color var(--motion-fast) var(--motion-standard),
+    box-shadow var(--motion-fast) var(--motion-standard),
+    background-color var(--motion-fast) var(--motion-standard);
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+
+  &::placeholder {
+    color: var(--settings-input-placeholder);
+  }
+}
+
+html[data-ui-style='fluent'] .memphis-input:focus {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--primary-color);
+}
+
+html[data-ui-style='md3'] .memphis-input:focus {
+  box-shadow: 0 0 0 1px var(--primary-color);
+}

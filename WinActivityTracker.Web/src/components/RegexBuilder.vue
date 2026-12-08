@@ -222,7 +222,7 @@ emitRegex()
   width: 30px;
   height: 30px;
   border: 2px solid var(--primary-color);
-  color: var(--primary-color);
+  color: var(--primary-ink);
   display: grid;
   place-items: center;
   font: 700 0.85rem 'Ubuntu Mono', monospace;
@@ -258,7 +258,7 @@ emitRegex()
   justify-content: center;
 }
 .condition-action { width: 32px; height: 32px; margin-bottom: 4px; overflow: hidden; }
-.condition-action:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.condition-action:hover { border-color: var(--primary-color); color: var(--primary-ink); }
 .exclude-trigger { justify-self: start; min-height: 34px; padding: 5px 9px; border: 2px solid var(--surface-200); background: transparent; color: var(--text-color-secondary); display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
 .exclude-trigger:hover { border-color: var(--secondary-color); color: var(--secondary-color); }
 .exclude-step .step-number { border-color: var(--secondary-color); color: var(--secondary-color); }

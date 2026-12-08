@@ -309,7 +309,6 @@ onMounted(load)
 .section-title {
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.5px;
   margin-bottom: 16px;
   color: var(--text-color);
 }
@@ -377,7 +376,7 @@ onMounted(load)
   b { font-size: .92rem; }
   span { color: var(--text-color-secondary); font-size: .78rem; }
   &.unavailable { border-color: var(--surface-300); background: var(--surface-100); }
-  &.unavailable > svg { color: var(--surface-400); }
+  &.unavailable > svg { color: var(--text-color-secondary); }
   &.problem { border-color: var(--warning-color); background: color-mix(in srgb, var(--warning-color) 9%, var(--surface-card)); }
   &.problem > svg { color: var(--warning-color); }
 }
@@ -401,7 +400,6 @@ onMounted(load)
     border: 2px solid var(--surface-300);
     font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.5px;
     color: var(--text-color);
 
     &.badge-Suspicious { border-color: var(--warning-color); color: var(--warning-color); }
@@ -409,14 +407,14 @@ onMounted(load)
     &.badge-Confirmed { border-color: var(--danger-color); color: var(--danger-color); }
     &.badge-Pending { border-color: var(--secondary-color); color: var(--secondary-color); }
     &.badge-Applied { border-color: var(--success-color); color: var(--success-color); }
-    &.badge-Reverted { border-color: var(--surface-400); color: var(--surface-400); }
-    &.badge-Ignored { border-color: var(--surface-400); color: var(--surface-400); }
-    &.badge-Resolved { border-color: var(--surface-400); color: var(--surface-400); }
+    &.badge-Reverted { border-color: var(--surface-400); color: var(--text-color-secondary); }
+    &.badge-Ignored { border-color: var(--surface-400); color: var(--text-color-secondary); }
+    &.badge-Resolved { border-color: var(--surface-400); color: var(--text-color-secondary); }
   }
 
   .note {
     font-size: 0.85rem;
-    color: var(--surface-400);
+    color: var(--text-color-secondary);
   }
 
   .actions {
@@ -432,7 +430,7 @@ onMounted(load)
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  color: var(--surface-400);
+  color: var(--text-color-secondary);
   font-size: 0.82rem;
 }
 
@@ -452,7 +450,7 @@ onMounted(load)
 }
 .archive-row:last-child { border-bottom: 0; }
 .archive-row small { grid-column: 1 / -1; overflow-wrap: anywhere; }
-.archive-row .badge { padding: 2px 7px; border: 1px solid var(--surface-300); font-weight: 700; color: var(--surface-400); }
+.archive-row .badge { padding: 2px 7px; border: 1px solid var(--surface-300); font-weight: 700; color: var(--text-color-secondary); }
 .archive-row .badge-Applied { border-color: var(--success-color); color: var(--success-color); }
 .archive-row button { justify-self: end; }
 .archive-expand-enter-active, .archive-expand-leave-active { transition: opacity 150ms ease, transform 180ms ease; transform-origin: top; }
@@ -474,7 +472,7 @@ onMounted(load)
   gap: 5px;
 
   span {
-    color: var(--surface-400);
+    color: var(--text-color-secondary);
     font-size: 0.78rem;
     font-weight: 700;
   }
@@ -493,13 +491,13 @@ onMounted(load)
 
 .time-arrow {
   align-self: center;
-  color: var(--primary-color);
+  color: var(--primary-ink);
 }
 
 .empty {
   text-align: center;
   padding: 32px;
-  color: var(--surface-400);
+  color: var(--text-color-secondary);
   font-style: italic;
 }
 
