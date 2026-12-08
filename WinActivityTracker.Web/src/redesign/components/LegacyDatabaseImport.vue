@@ -149,7 +149,9 @@ onBeforeUnmount(() => request?.abort())
   width: min(820px, 100%);
   max-height: calc(100dvh - 32px);
   overflow: auto;
-  background: var(--flyout-bg);
+  background-color: var(--flyout-bg);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
   backdrop-filter: var(--flyout-blur);
   border: var(--flyout-border);
   border-radius: var(--radius-dialog);

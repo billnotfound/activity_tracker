@@ -85,16 +85,13 @@
               </button>
             </div>
 
-            <select
+            <UiSelect
               v-model="tagFilterTag"
-              class="memphis-select filter-select"
+              :options="tagFilterSelectOptions"
               :aria-label="t('tags.filter.allTags')"
-            >
-              <option value="">{{ t('tags.filter.allTags') }}</option>
-              <option v-for="opt in tagFilterOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }} ({{ opt.count }})
-              </option>
-            </select>
+              size="sm"
+              class="filter-select"
+            />
 
             <span class="filter-segmented" role="group" :aria-label="t('tags.column.mode')">
               <button
@@ -466,16 +463,13 @@
               </button>
             </div>
 
-            <select
+            <UiSelect
               v-model="titleFilterProcess"
-              class="memphis-select filter-select"
+              :options="titleProcessSelectOptions"
               :aria-label="t('tags.titleRule.filter.allProcesses')"
-            >
-              <option value="">{{ t('tags.titleRule.filter.allProcesses') }}</option>
-              <option v-for="opt in titleProcessOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }} ({{ opt.count }})
-              </option>
-            </select>
+              size="sm"
+              class="filter-select"
+            />
 
             <span class="filter-segmented" role="group" :aria-label="t('tags.titleRule.filter.applyGroupLabel')">
               <button
@@ -616,6 +610,7 @@ import { ref, computed, inject, nextTick, watch, onMounted, onUnmounted } from '
 import { useI18n } from '../../i18n/index.js'
 import { configWriteHeaders } from '../../utils/configVersion.js'
 import MemphisCard from '../../components/MemphisCard.vue'
+import UiSelect from '../components/UiSelect.vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { Plus, Save, Trash2, History, Check, X, ChevronDown, Search, Layers, RotateCcw } from '@lucide/vue'
@@ -729,6 +724,11 @@ const tagFilterOptions = computed(() => {
   return list
 })
 
+const tagFilterSelectOptions = computed(() => [
+  { value: '', label: t('tags.filter.allTags') },
+  ...tagFilterOptions.value.map(opt => ({ value: opt.value, label: `${opt.label} (${opt.count})` })),
+])
+
 const filteredRules = computed(() => {
   const q = tagQuery.value.trim().toLowerCase()
   const selectedTag = tagFilterTag.value
@@ -802,6 +802,11 @@ const titleProcessOptions = computed(() => {
   }
   return list
 })
+
+const titleProcessSelectOptions = computed(() => [
+  { value: '', label: t('tags.titleRule.filter.allProcesses') },
+  ...titleProcessOptions.value.map(opt => ({ value: opt.value, label: `${opt.label} (${opt.count})` })),
+])
 
 const filteredTitleRules = computed(() => {
   const q = titleQuery.value.trim().toLowerCase()
@@ -1377,11 +1382,8 @@ async function normalizeDb() {
 }
 
 .filter-select {
-  width: auto !important;
-  min-width: 132px;
+  min-width: 148px;
   max-width: 220px;
-  min-height: 34px;
-  font-size: 0.84rem;
 }
 
 .filter-segmented {
@@ -1557,8 +1559,7 @@ async function normalizeDb() {
   }
 }
 
-.memphis-input,
-.memphis-select {
+.memphis-input {
   width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--control-border);

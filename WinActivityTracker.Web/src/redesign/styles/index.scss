@@ -15,14 +15,10 @@
 }
 
 html {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  &:has(> head > meta[name='color-scheme'][content='dark']) {
+  &.dark-mode {
     color-scheme: dark;
-  }
-
-  &:has(> head > meta[name='color-scheme'][content='light']) {
-    color-scheme: light;
   }
 
   accent-color: var(--primary-color);
@@ -73,6 +69,7 @@ input,
 select,
 textarea {
   font-family: inherit;
+  color-scheme: inherit;
 }
 
 code, pre, .code, .mono {

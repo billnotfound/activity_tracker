@@ -123,12 +123,13 @@
           </div>
 
           <div class="timeline-view-controls">
-            <select v-model="timelineViewMode" class="memphis-select" :aria-label="t('history.view.mode')">
-              <option value="process">{{ t('history.view.process') }}</option>
-              <option value="tag">{{ t('history.view.tag') }}</option>
-              <option value="processFilter">{{ t('history.view.processFilter') }}</option>
-              <option value="titleFilter">{{ t('history.view.titleFilter') }}</option>
-            </select>
+            <UiSelect
+              v-model="timelineViewMode"
+              :options="timelineViewOptions"
+              :aria-label="t('history.view.mode')"
+              size="sm"
+              class="timeline-view-select"
+            />
             <input
               v-if="timelineViewMode === 'processFilter' || timelineViewMode === 'titleFilter'"
               v-model="timelineFilter"
@@ -223,6 +224,7 @@ import MemphisCard from '../../components/MemphisCard.vue'
 import TimeRangePicker from '../components/TimeRangePicker.vue'
 import ProcessActionDrawer from '../components/ProcessActionDrawer.vue'
 import ProgramUsageDialog from '../components/ProgramUsageDialog.vue'
+import UiSelect from '../components/UiSelect.vue'
 import { chartTooltip, useChartTooltipAvoidance } from '../../utils/chartTooltip.js'
 import ProcessContextMenu from '../components/ProcessContextMenu.vue'
 import { Check, ChevronLeft, ChevronRight, Focus, ScanSearch, X } from '@lucide/vue'
@@ -232,6 +234,13 @@ const { t, locale } = useI18n()
 const { isDark, uiStyle, activeThemeId, overrides } = useTheme()
 const route = useRoute()
 const router = useRouter()
+
+const timelineViewOptions = computed(() => [
+  { value: 'process', label: t('history.view.process') },
+  { value: 'tag', label: t('history.view.tag') },
+  { value: 'processFilter', label: t('history.view.processFilter') },
+  { value: 'titleFilter', label: t('history.view.titleFilter') },
+])
 
 // Aborted on unmount so in-flight fetches don't keep running after the
 // view is gone. Per-instance (re-created each time the view is mounted).

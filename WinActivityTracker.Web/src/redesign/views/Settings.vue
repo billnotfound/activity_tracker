@@ -36,22 +36,21 @@
         <MemphisCard>
           <h3 class="section-title">{{ t('settings.appearance.uiStyle') }}</h3>
           <div class="ui-style-controls">
-            <select
+            <UiSelect
               id="ui-style-select"
-              name="uiStyle"
-              :value="uiStyle"
-              class="memphis-select style-select"
+              :model-value="uiStyle"
+              :options="uiStyleOptions"
               :aria-label="t('settings.appearance.uiStyle')"
-              @change="onUiStyleChange($event.target.value)"
-            >
-              <option value="classic">{{ t('settings.appearance.style.classic.option') }}</option>
-              <option value="fluent">{{ t('settings.appearance.style.fluent.option') }}</option>
-              <option value="md3">{{ t('settings.appearance.style.md3.option') }}</option>
-            </select>
+              class="style-select"
+              @update:model-value="onUiStyleChange"
+            />
 
             <Transition name="custom-expand">
               <div v-if="uiStyle === 'fluent'" class="opacity-control">
-                <label for="fluent-opacity-slider">{{ t('settings.appearance.fluentOpacity') }}</label>
+                <span class="opacity-label-group">
+                  <label for="fluent-opacity-slider">{{ t('settings.appearance.fluentOpacity') }}</label>
+                  <SettingHelp :text="t('settings.appearance.fluentOpacityHelp')" />
+                </span>
                 <input
                   id="fluent-opacity-slider"
                   type="range"
@@ -75,54 +74,39 @@
           <div class="divider"></div>
 
           <h3 class="section-title">{{ t('settings.card.language') }}</h3>
-          <select :value="locale" class="memphis-select language-select" @change="setLocale($event.target.value)">
-            <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
-          </select>
+          <UiSelect
+            :model-value="locale"
+            :options="languageOptions"
+            :aria-label="t('settings.card.language')"
+            class="language-select"
+            @update:model-value="setLocale"
+          />
 
           <div class="divider"></div>
 
           <h3 class="section-title">{{ t('settings.appearance.theme') }}</h3>
           <div class="theme-control-bar">
-            <div ref="themeMenuRef" class="theme-mode-dropdown">
-              <button
-                type="button"
-                class="theme-mode-trigger"
-                :aria-label="t('settings.appearance.theme')"
-                :aria-expanded="themeMenuOpen"
-                aria-haspopup="menu"
-                @click="themeMenuOpen = !themeMenuOpen"
-              >
-                <span class="theme-mode-trigger-left">
-                  <component :is="isScheduled ? Clock : SunMoon" :size="18" aria-hidden="true" />
-                  <span class="theme-mode-trigger-text">
-                    <span>{{ currentModePrimaryLabel }}</span>
-                    <small v-if="currentModeSubLabel" class="theme-mode-sub">{{ currentModeSubLabel }}</small>
-                  </span>
+            <UiSelect
+              :model-value="colorMode"
+              :options="colorModeOptions"
+              :aria-label="t('settings.appearance.theme')"
+              :trigger-sublabel="currentModeSubLabel"
+              size="lg"
+              block
+              class="theme-mode-select"
+              @update:model-value="theme.setColorMode"
+            >
+              <template #leading>
+                <span class="theme-icon-stage">
+                  <Transition name="theme-icon-morph" mode="out-in">
+                    <Sun v-if="colorMode === 'light'" key="light" :size="18" />
+                    <Moon v-else-if="colorMode === 'dark'" key="dark" :size="18" />
+                    <Clock v-else-if="colorMode === 'schedule'" key="schedule" :size="18" />
+                    <SunMoon v-else key="system" :size="18" />
+                  </Transition>
                 </span>
-                <ChevronRight :size="16" class="theme-mode-chevron" :class="{ open: themeMenuOpen }" aria-hidden="true" />
-              </button>
-
-              <Transition name="custom-expand">
-                <div v-if="themeMenuOpen" class="theme-mode-menu" role="menu">
-                  <button
-                    v-for="opt in colorModeOptions"
-                    :key="opt.value"
-                    type="button"
-                    role="menuitemradio"
-                    class="theme-mode-item"
-                    :class="{ active: colorMode === opt.value }"
-                    :aria-checked="colorMode === opt.value"
-                    @click="chooseColorMode(opt.value)"
-                  >
-                    <span class="theme-mode-item-label">
-                      <span>{{ opt.label }}</span>
-                      <small v-if="opt.sublabel">{{ opt.sublabel }}</small>
-                    </span>
-                    <Check v-if="colorMode === opt.value" :size="16" aria-hidden="true" />
-                  </button>
-                </div>
-              </Transition>
-            </div>
+              </template>
+            </UiSelect>
 
             <div class="theme-auto-control">
               <button
@@ -400,7 +384,12 @@
             <div class="input-field"><label>{{ t('settings.timeServer') }} <SettingHelp :text="t('settings.timeServerHelp')" /></label><input v-model="form.timeServer" type="text" class="memphis-text-input" :placeholder="form.timeSourceMode === 'Http' ? 'https://…' : 'pool.ntp.org'" /></div>
             <div class="input-field">
               <label>{{ t('settings.timeSourceMode') }}</label>
-              <select v-model="form.timeSourceMode" class="memphis-select"><option v-for="m in timeSourceModes" :key="m.value" :value="m.value">{{ m.label }}</option></select>
+              <UiSelect
+                v-model="form.timeSourceMode"
+                :options="timeSourceModeOptions"
+                :aria-label="t('settings.timeSourceMode')"
+                block
+              />
             </div>
             <div class="input-field"><label>{{ t('settings.timeAnomalyThresholdSeconds') }} <SettingHelp :text="t('settings.timeAnomalyThresholdHelp')" /></label><div class="unit-control"><InputNumber v-model="form.timeAnomalyThresholdSeconds" :min="30" /><span>{{ t('time.seconds.suffix') }}</span></div></div>
             <div class="input-field"><label>{{ t('settings.ntpEpsilonSeconds') }} <SettingHelp :text="t('settings.ntpEpsilonHelp')" /></label><div class="unit-control"><InputNumber v-model="form.ntpEpsilonSeconds" :min="1" /><span>{{ t('time.seconds.suffix') }}</span></div></div>
@@ -576,7 +565,6 @@ import UiNotice from '../../components/UiNotice.vue'
 import LegacyDatabaseImport from '../components/LegacyDatabaseImport.vue'
 import DatabaseEncryptionCard from '../../components/DatabaseEncryptionCard.vue'
 import { switchUiStyle } from '../../composables/useUiEdition.js'
-import { useFloatingMenuDismiss } from '../../composables/useFloatingMenuDismiss.js'
 import { useSelectionFrame } from '../../composables/useSelectionFrame.js'
 import { computed, ref, inject, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -590,6 +578,7 @@ import TagsView from './Tags.vue'
 import TimeAnomalyView from './TimeAnomaly.vue'
 import ThemeOrb from '../components/ThemeOrb.vue'
 import SettingHelp from '../components/SettingHelp.vue'
+import UiSelect from '../components/UiSelect.vue'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -597,7 +586,7 @@ import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import InputNumber from 'primevue/inputnumber'
 import Button from 'primevue/button'
-import { ArrowRight, Clock, Grid, RefreshCw, Image, Trash2, X, Check, Plus, ChevronRight, Sun, Moon, SunMoon } from '@lucide/vue'
+import { ArrowRight, Clock, Grid, RefreshCw, Image, Trash2, X, Check, Plus, Sun, Moon, SunMoon } from '@lucide/vue'
 
 const apiBase = inject('apiBase')
 const { t, locale, setLocale } = useI18n()
@@ -701,8 +690,14 @@ function onScheduleTimeChange(kind, event) {
   else theme.setScheduleDarkStart(val)
 }
 
-const themeMenuRef = ref(null)
-const themeMenuOpen = ref(false)
+const uiStyleOptions = computed(() => [
+  { value: 'classic', label: t('settings.appearance.style.classic.option') },
+  { value: 'fluent', label: t('settings.appearance.style.fluent.option') },
+  { value: 'md3', label: t('settings.appearance.style.md3.option') },
+])
+const languageOptions = computed(() =>
+  languages.map(lang => ({ value: lang.code, label: lang.name }))
+)
 const colorModeOptions = computed(() => [
   {
     value: 'system',
@@ -710,16 +705,17 @@ const colorModeOptions = computed(() => [
     sublabel: systemPrefersDark.value
       ? t('settings.appearance.mode.systemCurrentDark')
       : t('settings.appearance.mode.systemCurrentLight'),
+    icon: SunMoon,
   },
   {
     value: 'schedule',
     label: t('settings.appearance.mode.schedule'),
     sublabel: `${scheduleLightStart.value} – ${scheduleDarkStart.value}`,
+    icon: Clock,
   },
-  { value: 'light', label: t('settings.appearance.mode.light') },
-  { value: 'dark', label: t('settings.appearance.mode.dark') },
+  { value: 'light', label: t('settings.appearance.mode.light'), icon: Sun },
+  { value: 'dark', label: t('settings.appearance.mode.dark'), icon: Moon },
 ])
-const currentModePrimaryLabel = computed(() => t(`settings.appearance.mode.${colorMode.value}`))
 const currentModeSubLabel = computed(() => {
   if (colorMode.value !== 'system' && colorMode.value !== 'schedule') return ''
   return isDark.value
@@ -731,16 +727,6 @@ const scheduleStatusText = computed(() =>
     ? t('settings.appearance.schedule.nextLight', { time: scheduleLightStart.value })
     : t('settings.appearance.schedule.nextDark', { time: scheduleDarkStart.value })
 )
-function chooseColorMode(mode) {
-  theme.setColorMode(mode)
-  themeMenuOpen.value = false
-}
-useFloatingMenuDismiss({
-  rootRef: themeMenuRef,
-  isVisible: () => themeMenuOpen.value,
-  onEscape: () => { themeMenuOpen.value = false },
-  onClose: () => { themeMenuOpen.value = false },
-})
 const validTabs = new Set(['appearance', 'tracking', 'tags', 'time', 'database', 'licenses'])
 const activeTab = ref(validTabs.has(String(route.query.section)) ? String(route.query.section) : 'appearance')
 const settingsTabFrameEl = ref(null)
@@ -773,6 +759,12 @@ const {
   statusClass, statusText, loadSettings, saveSettings, loadDbStats,
   runCleanup, clearIconCache, runReset,
 } = useSettingsData({ apiBase, t })
+const timeSourceModeOptions = computed(() =>
+  timeSourceModes.map(m => ({
+    value: m.value,
+    label: m.value === 'Sntp' ? 'SNTP' : m.value === 'Http' ? 'HTTP' : m.label,
+  }))
+)
 const initialRenderReady = ref(false)
 
 onMounted(async () => {

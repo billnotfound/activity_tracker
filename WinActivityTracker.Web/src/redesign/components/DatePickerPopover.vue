@@ -25,25 +25,6 @@
           role="dialog"
           :aria-label="t('datePicker.selectDate')"
         >
-          <div class="quick-day-row">
-            <button
-              type="button"
-              class="quick-day-chip"
-              :class="{ active: isSelectedToday }"
-              @click="pickRelativeDay(0)"
-            >
-              {{ t('datePicker.today') }}
-            </button>
-            <button
-              type="button"
-              class="quick-day-chip"
-              :class="{ active: isSelectedYesterday }"
-              :disabled="!canPickYesterday"
-              @click="pickRelativeDay(-1)"
-            >
-              {{ t('datePicker.yesterday') }}
-            </button>
-          </div>
           <DateCalendar
             :range-start="selectedDateObj"
             :range-end="selectedDateObj"
@@ -85,30 +66,10 @@ function parseYmd(ymd) {
   return new Date(y, m - 1, d)
 }
 
-function sameDay(a, b) {
-  return a && b
-    && a.getFullYear() === b.getFullYear()
-    && a.getMonth() === b.getMonth()
-    && a.getDate() === b.getDate()
-}
-
 const selectedDateObj = computed(() => parseYmd(props.modelValue))
 const maxDateObj = computed(() => {
   const d = props.maxDate instanceof Date ? props.maxDate : new Date()
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
-})
-const yesterdayObj = computed(() => new Date(
-  maxDateObj.value.getFullYear(),
-  maxDateObj.value.getMonth(),
-  maxDateObj.value.getDate() - 1
-))
-
-const isSelectedToday = computed(() => sameDay(selectedDateObj.value, maxDateObj.value))
-const isSelectedYesterday = computed(() => sameDay(selectedDateObj.value, yesterdayObj.value))
-const canPickYesterday = computed(() => {
-  if (!(props.minDate instanceof Date)) return true
-  const minFloor = new Date(props.minDate.getFullYear(), props.minDate.getMonth(), props.minDate.getDate())
-  return yesterdayObj.value.getTime() >= minFloor.getTime()
 })
 
 const formattedDate = computed(() => String(props.modelValue || '').replace(/-/g, '/'))
@@ -118,7 +79,7 @@ function updatePosition() {
   if (!trigger) return
   const rect = trigger.getBoundingClientRect()
   const panelWidth = 316
-  const panelHeight = 368
+  const panelHeight = 342
   const spaceBelow = window.innerHeight - rect.bottom - 12
   const openAbove = spaceBelow < panelHeight && rect.top > spaceBelow
   const left = Math.max(12, Math.min(window.innerWidth - panelWidth - 12, rect.right - panelWidth))
@@ -181,12 +142,6 @@ function toggle() {
 
 function onSelectDate(date) {
   emit('select', date)
-  close()
-}
-
-function pickRelativeDay(offset) {
-  const target = offset === 0 ? maxDateObj.value : yesterdayObj.value
-  emit('select', target)
   close()
 }
 
@@ -270,47 +225,6 @@ onUnmounted(close)
   backdrop-filter: var(--flyout-blur);
   box-shadow: var(--flyout-shadow);
   display: grid;
-  gap: 10px;
-}
-
-.quick-day-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.quick-day-chip {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-button);
-  background: var(--control-bg);
-  color: var(--text-color);
-  font-family: var(--ui-font-sans);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--motion-fast) var(--motion-standard),
-    border-color var(--motion-fast) var(--motion-standard),
-    color var(--motion-fast) var(--motion-standard);
-
-  &:hover:not(:disabled) {
-    background: var(--state-hover);
-    border-color: color-mix(in oklab, var(--primary-color) 52%, var(--control-border));
-  }
-
-  &.active {
-    border-color: var(--primary-color);
-    background: var(--primary-container);
-    color: var(--on-primary-container);
-    font-weight: 600;
-  }
-
-  &:disabled {
-    opacity: 0.36;
-    cursor: not-allowed;
-  }
 }
 
 .picker-pop-enter-active,

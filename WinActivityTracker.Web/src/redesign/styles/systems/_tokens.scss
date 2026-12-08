@@ -59,30 +59,30 @@ html[data-ui-style='fluent'],
   --radius-drawer: 8px;
   --radius-tooltip: 6px;
 
-  // Header & Card geometry (Fluent 2 Acrylic: blur + luminosity + subtle noise + dynamic tint)
+  // Header & Card geometry (Fluent 2 solid default; lowers into Acrylic blur + noise as opacity decreases)
   --navbar-height: 58px;
   --card-padding: 20px;
   --card-border-width: 1px;
-  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
-  --card-blur: var(--fluent-card-blur-filter, blur(17px) saturate(145%) brightness(103%));
+  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 100%), transparent);
+  --card-blur: var(--fluent-card-blur-filter, none);
   --card-acrylic-noise: var(--fluent-acrylic-noise, none);
   --card-border-color: color-mix(in oklab, var(--border-color) 86%, transparent);
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.55);
   --card-shadow-hover: 0 3px 10px rgba(0, 0, 0, 0.065), 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 
   // Acrylic top banner & transient flyouts
-  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 80%), transparent);
-  --nav-blur: var(--fluent-nav-blur-filter, blur(27px) saturate(165%) brightness(104%));
+  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 100%), transparent);
+  --nav-blur: var(--fluent-nav-blur-filter, none);
   --nav-acrylic-noise: var(--fluent-acrylic-noise, none);
   --nav-border: 1px solid color-mix(in oklab, var(--border-color) 76%, transparent);
 
-  --flyout-bg: color-mix(in oklab, var(--surface-card) var(--fluent-flyout-alpha, 80%), transparent);
-  --flyout-blur: var(--fluent-flyout-blur-filter, blur(29px) saturate(170%) brightness(104%));
+  --flyout-bg: color-mix(in oklab, var(--surface-card) var(--fluent-flyout-alpha, 100%), transparent);
+  --flyout-blur: var(--fluent-flyout-blur-filter, none);
   --flyout-border: 1px solid color-mix(in oklab, var(--border-color) 92%, transparent);
   --flyout-shadow: 0 8px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.07);
 
   // Control fills & Fluent bevel stroke
-  --control-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
+  --control-bg: color-mix(in oklab, var(--surface-card) var(--fluent-control-alpha, 100%), transparent);
   --control-bg-hover: var(--surface-100);
   --control-border: color-mix(in oklab, var(--border-color) 95%, transparent);
   --control-border-bottom: rgba(0, 0, 0, 0.18);
@@ -91,7 +91,7 @@ html[data-ui-style='fluent'],
   // Subtle state layers
   --state-hover: rgba(0, 0, 0, 0.04);
   --state-active: rgba(0, 0, 0, 0.07);
-  --backdrop-scrim: rgba(0, 0, 0, 0.34);
+  --backdrop-scrim: rgba(0, 0, 0, 0.28);
 
   // ECharts bridge values (consumed in JS via getComputedStyle)
   --chart-bar-radius: 4;
@@ -100,18 +100,18 @@ html[data-ui-style='fluent'],
 }
 
 html[data-ui-style='fluent'].dark-mode {
-  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 80%), transparent);
-  --card-blur: var(--fluent-card-blur-filter, blur(17px) saturate(145%) brightness(94%));
+  --card-bg: color-mix(in oklab, var(--surface-card) var(--fluent-card-alpha, 100%), transparent);
+  --card-blur: var(--fluent-card-blur-filter, none);
   --card-border-color: rgba(255, 255, 255, 0.09);
   --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --card-shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.085);
 
-  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 80%), transparent);
-  --nav-blur: var(--fluent-nav-blur-filter, blur(27px) saturate(165%) brightness(92%));
+  --nav-bg: color-mix(in oklab, var(--surface-card) var(--fluent-nav-alpha, 100%), transparent);
+  --nav-blur: var(--fluent-nav-blur-filter, none);
   --nav-border: 1px solid rgba(255, 255, 255, 0.08);
 
-  --flyout-bg: color-mix(in oklab, var(--surface-elevated, #323232) var(--fluent-flyout-alpha, 80%), transparent);
-  --flyout-blur: var(--fluent-flyout-blur-filter, blur(29px) saturate(170%) brightness(92%));
+  --flyout-bg: color-mix(in oklab, var(--surface-elevated, #323232) var(--fluent-flyout-alpha, 100%), transparent);
+  --flyout-blur: var(--fluent-flyout-blur-filter, none);
   --flyout-border: 1px solid rgba(255, 255, 255, 0.11);
   --flyout-shadow: 0 12px 34px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.06);
 

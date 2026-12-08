@@ -11,23 +11,18 @@
       :aria-label="t('datePicker.selectRange')"
       @click="toggle"
     >
-      <Calendar :size="15" class="trigger-icon" aria-hidden="true" />
-      <span class="trigger-label">{{ triggerLabel }}</span>
+      <span class="trigger-preset">
+        <Calendar :size="15" class="trigger-icon" aria-hidden="true" />
+        <span class="trigger-label">{{ triggerLabel }}</span>
+      </span>
+      <span class="range-bar-divider" aria-hidden="true"></span>
+      <span class="range-readout">
+        <span class="readout-ts">{{ formatDateTime(committedStart) }}</span>
+        <span class="readout-sep" aria-hidden="true">→</span>
+        <span class="readout-ts">{{ formatDateTime(committedEnd) }}</span>
+        <span class="readout-duration">{{ durationSummary }}</span>
+      </span>
       <ChevronDown :size="15" class="trigger-chevron" :class="{ open }" aria-hidden="true" />
-    </button>
-
-    <div class="range-bar-divider" aria-hidden="true"></div>
-
-    <button
-      type="button"
-      class="range-readout"
-      :disabled="disabled"
-      @click="toggle"
-    >
-      <span class="readout-ts">{{ formatDateTime(committedStart) }}</span>
-      <span class="readout-sep" aria-hidden="true">→</span>
-      <span class="readout-ts">{{ formatDateTime(committedEnd) }}</span>
-      <span class="readout-duration">{{ durationSummary }}</span>
     </button>
 
     <Teleport to="body">
@@ -403,8 +398,8 @@ function updatePosition() {
   if (!trigger) return
   const rect = trigger.getBoundingClientRect()
   const vw = window.innerWidth
-  const panelWidth = Math.min(628, vw - 24)
-  const estHeight = vw < 680 ? 640 : 418
+  const panelWidth = Math.min(668, vw - 24)
+  const estHeight = vw < 700 ? 660 : 424
   const spaceBelow = window.innerHeight - rect.bottom - 12
   const openAbove = spaceBelow < estHeight && rect.top > spaceBelow
   const left = Math.max(12, Math.min(vw - panelWidth - 12, rect.left))
@@ -540,17 +535,20 @@ defineExpose({ setRange, refreshNow })
 .range-trigger-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 14px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 14px;
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--control-bg);
-  color: var(--text-color);
+  background: var(--settings-input-bg);
+  color: var(--settings-input-text);
   font-family: var(--ui-font-sans);
   font-size: 0.9rem;
   font-weight: 500;
+  text-align: left;
   box-shadow: var(--control-shadow);
   cursor: pointer;
   transition:
@@ -578,11 +576,22 @@ defineExpose({ setRange, refreshNow })
   }
 }
 
+.trigger-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
 .trigger-icon,
 .trigger-chevron {
   color: var(--text-color-secondary);
   flex-shrink: 0;
-  transition: transform 180ms var(--motion-standard);
+  transition: transform 180ms var(--motion-standard), color var(--motion-fast) var(--motion-standard);
+}
+
+.trigger-chevron {
+  margin-inline-start: 2px;
 }
 
 .trigger-chevron.open {
@@ -592,37 +601,24 @@ defineExpose({ setRange, refreshNow })
 
 .range-bar-divider {
   width: 1px;
-  height: 20px;
+  height: 18px;
   background: var(--card-border-color);
+  flex-shrink: 0;
 }
 
 .range-readout {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 5px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
+  gap: 4px 8px;
   color: var(--text-color);
-  font-family: var(--ui-font-sans);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--motion-standard);
-
-  &:hover:not(:disabled) {
-    background: var(--state-hover);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-  }
 }
 
 .readout-ts {
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .readout-sep {
@@ -636,11 +632,17 @@ defineExpose({ setRange, refreshNow })
   color: var(--on-primary-container);
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
   .range-bar-divider {
     display: none;
+  }
+
+  .range-trigger-btn {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>
@@ -706,7 +708,7 @@ defineExpose({ setRange, refreshNow })
 
 .popover-body {
   display: grid;
-  grid-template-columns: 276px minmax(0, 1fr);
+  grid-template-columns: 308px minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -768,19 +770,20 @@ defineExpose({ setRange, refreshNow })
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--settings-input-text);
+  color-scheme: inherit;
   font-family: var(--ui-font-sans);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 
   &.date-input {
-    flex: 1.35;
+    flex: 1.25;
   }
 
   &.time-input {
-    flex: 0.9;
+    flex: 1.05;
   }
 }
 
@@ -875,7 +878,7 @@ defineExpose({ setRange, refreshNow })
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 700px) {
   .time-range-popover {
     max-height: calc(100dvh - 24px);
     overflow-y: auto;

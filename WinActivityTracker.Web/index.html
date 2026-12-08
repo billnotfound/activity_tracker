@@ -18,12 +18,23 @@
           else if (typeof s.isDark === 'boolean') mode = s.isDark ? 'dark' : 'light';
           if (typeof s.scheduleLightStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleLightStart)) lightStart = s.scheduleLightStart;
           if (typeof s.scheduleDarkStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleDarkStart)) darkStart = s.scheduleDarkStart;
-          if (s.fluentTransparency !== undefined && isFinite(Number(s.fluentTransparency))) {
-            var tr = Math.max(0, Math.min(100, Math.round(Number(s.fluentTransparency))));
-            document.documentElement.style.setProperty('--fluent-card-alpha', (100 - tr) + '%');
-          } else if (s.fluentOpacity !== undefined && isFinite(Number(s.fluentOpacity))) {
-            var op = Math.max(40, Math.min(100, Math.round(Number(s.fluentOpacity))));
-            document.documentElement.style.setProperty('--fluent-card-alpha', op + '%');
+          var tr = 0;
+          if (s.fluentSurfaceTransparency !== undefined && isFinite(Number(s.fluentSurfaceTransparency))) {
+            tr = Math.max(0, Math.min(100, Math.round(Number(s.fluentSurfaceTransparency))));
+          }
+          var op = 100 - tr;
+          var isOpaque = tr < 0.5;
+          var flyoutAlpha = isOpaque ? 100 : Math.round(82 + (op / 100) * 18);
+          var controlAlpha = isOpaque ? 100 : Math.round(70 + (op / 100) * 30);
+          document.documentElement.style.setProperty('--fluent-card-alpha', op + '%');
+          document.documentElement.style.setProperty('--fluent-nav-alpha', op + '%');
+          document.documentElement.style.setProperty('--fluent-flyout-alpha', flyoutAlpha + '%');
+          document.documentElement.style.setProperty('--fluent-control-alpha', controlAlpha + '%');
+          if (isOpaque) {
+            document.documentElement.style.setProperty('--fluent-card-blur-filter', 'none');
+            document.documentElement.style.setProperty('--fluent-nav-blur-filter', 'none');
+            document.documentElement.style.setProperty('--fluent-flyout-blur-filter', 'none');
+            document.documentElement.style.setProperty('--fluent-acrylic-noise', 'none');
           }
         }
         document.documentElement.dataset.uiStyle = style;
@@ -48,7 +59,9 @@
           meta.name = 'color-scheme';
           document.head.appendChild(meta);
         }
-        meta.content = mode === 'system' ? 'light dark' : (dark ? 'dark' : 'light');
+        var resolvedScheme = dark ? 'dark' : 'light';
+        meta.content = resolvedScheme;
+        document.documentElement.style.colorScheme = resolvedScheme;
         if (dark) document.documentElement.classList.add('dark-mode');
       }
     } catch (e) {}

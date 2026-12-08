@@ -278,7 +278,6 @@ const ICON_CACHE_LIMIT = 500
 
 const periods = [
   { key: 'today', label: t('dashboard.periods.today') },
-  { key: 'last24h', label: t('dashboard.periods.last24h') },
   { key: 'week', label: t('dashboard.periods.week') },
   { key: 'month', label: t('dashboard.periods.month') },
   { key: 'halfYear', label: t('dashboard.periods.halfYear') },
@@ -530,7 +529,6 @@ function setPeriod(p) {
 }
 
 function onPickDate() {
-  if (period.value === 'last24h') period.value = 'today'
   piePageOffset.value = 0
   selectedOverviewProcess.value = null
   overviewTitleDurations.value = []
@@ -641,7 +639,7 @@ function schedulePolling() {
   stopPolling()
   if (document.hidden || abortController.signal.aborted) return
   const generation = pollingGeneration
-  if ((period.value === 'today' && pickDate.value === todayLabel()) || period.value === 'last24h') {
+  if (period.value === 'today' && pickDate.value === todayLabel()) {
     timer = setTimeout(async () => {
       // Keep a live dashboard following the calendar across midnight. A date
       // selected explicitly with the wheels has no timer and is never reset.
@@ -688,7 +686,7 @@ const usageTotalSec = computed(() => {
 })
 
 const usageTargetSec = computed(() => {
-  if (period.value === 'today' || period.value === 'last24h') return 86400 * 0.7
+  if (period.value === 'today') return 86400 * 0.7
   const [from, to] = periodRange()
   const dayCount = Math.max(1, Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 86400000) + 1)
   return 86400 * 0.5 * dayCount
@@ -977,15 +975,11 @@ async function refreshLongRangeTail() {
 async function fetchSummary(myLoadId, signal) {
   try {
     const [from, to] = periodRange()
-    const isRolling24h = period.value === 'last24h'
-    const url = isRolling24h
-      ? `${apiBase}/api/summary/range?${summaryQuery(...periodBounds())}`
-      : summaryUrl(from, to)
-    const r = await fetch(url, { signal })
+    const r = await fetch(summaryUrl(from, to), { signal })
     if (!r.ok) throw new Error(`API ${r.status}`)
     const res = await r.json()
     if (myLoadId !== loadId) return  // stale, newer call in flight
-    if (!isRolling24h && period.value !== 'today' && to === todayLabel() && !Array.isArray(res)) {
+    if (period.value !== 'today' && to === todayLabel() && !Array.isArray(res)) {
       const tailResponse = await fetch(summaryUrl(to), { signal })
       if (tailResponse.ok) {
         const tail = await tailResponse.json()
@@ -1007,17 +1001,11 @@ async function fetchSummary(myLoadId, signal) {
 async function fetchMedia(myLoadId, signal) {
   try {
     const [fromDate, toDate] = periodRange()
-    const isRolling24h = period.value === 'last24h'
-    const limits = { today: 2000, last24h: 2000, week: 500, month: 2000, halfYear: 5000, year: 5000 }
+    const limits = { today: 2000, week: 500, month: 2000, halfYear: 5000, year: 5000 }
     const limit = limits[period.value] || 50
     listenTotalLoading.value = true
-    const mediaRangeQuery = isRolling24h
-      ? (() => {
-          const [start, end] = periodBounds()
-          return new URLSearchParams({ fromAt: start.toISOString(), toAt: end.toISOString() }).toString()
-        })()
-      : mediaQuery(fromDate, toDate)
-    const needsTailBase = !isRolling24h && period.value !== 'today' && toDate === todayLabel()
+    const mediaRangeQuery = mediaQuery(fromDate, toDate)
+    const needsTailBase = period.value !== 'today' && toDate === todayLabel()
     const [historyResponse, totalResponse, tailTotalResponse] = await Promise.all([
       fetch(`${apiBase}/api/media/history?limit=${limit}&${mediaRangeQuery}`, { signal }),
       fetch(`${apiBase}/api/media/listen-total?${mediaRangeQuery}`, { signal }),
@@ -1079,6 +1067,17 @@ async function getProcessIcon(processName, atTime) {
   iconCache.set(cacheKey, result)
   if (iconCache.size > ICON_CACHE_LIMIT) iconCache.delete(iconCache.keys().next().value)
   return result
+}
+
+function makeFallbackIcon(label, bgHex) {
+  const ch = escapeHtml(String(label || '?').trim().slice(0, 1).toUpperCase() || '?')
+  const cleanHex = /^#[0-9a-f]{6}$/i.test(String(bgHex || '')) ? bgHex : '#6B7FD7'
+  const r = parseInt(cleanHex.slice(1, 3), 16)
+  const g = parseInt(cleanHex.slice(3, 5), 16)
+  const b = parseInt(cleanHex.slice(5, 7), 16)
+  const ink = (0.299 * r + 0.587 * g + 0.114 * b) > 155 ? '#1A1A1A' : '#FFFFFF'
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${cleanHex}"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="${ink}" font-family="Segoe UI, sans-serif" font-weight="600" font-size="16">${ch}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
 async function renderCharts(data) {
@@ -1157,7 +1156,7 @@ async function renderCharts(data) {
         rich: icons.reduce((acc, icon, idx) => {
           acc[`img${idx}`] = {
             backgroundColor: {
-              image: icon || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiNDQ0NDQ0MiLz4KICA8dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTYiPj88L3RleHQ+Cjwvc3ZnPg=='
+              image: icon || makeFallbackIcon(displayNames[idx] || labels[idx], colors[idx])
             },
             height: iconSize,
             width: iconSize,
@@ -1281,7 +1280,7 @@ async function renderPieChart(data) {
 
   const mediaTrackColor = isDark.value ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.065)'
   const mediaRingColor = harmonizeChartColor(successColor, isDark.value)
-  const showMediaRing = !selectedOverviewProcess.value && (period.value === 'today' || period.value === 'last24h')
+  const showMediaRing = !selectedOverviewProcess.value && period.value === 'today'
   const ringData = showMediaRing
     ? buildMediaRing(media.value, ...periodBounds(), mediaRingColor, true, mediaTrackColor, 4) : []
 

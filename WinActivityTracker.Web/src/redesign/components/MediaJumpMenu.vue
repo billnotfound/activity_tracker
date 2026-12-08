@@ -56,7 +56,9 @@ useFloatingMenuDismiss({
   padding: 14px 16px;
   border: var(--flyout-border);
   border-radius: var(--radius-md);
-  background: var(--flyout-bg);
+  background-color: var(--flyout-bg);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
   backdrop-filter: var(--flyout-blur);
   color: var(--text-color);
   box-shadow: var(--flyout-shadow);

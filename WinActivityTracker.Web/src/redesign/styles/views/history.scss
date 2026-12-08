@@ -411,7 +411,7 @@
   gap: 8px;
 }
 .preview-button:disabled, .apply-time-button:disabled { opacity: 0.45; cursor: not-allowed; }
-.apply-time-button { background: var(--success-color); color: #ffffff; }
+.apply-time-button { background: var(--success-color); color: var(--on-success, #ffffff); }
 
 @media (prefers-reduced-motion: reduce) {
   .timeline-chart-wrap.range-retreating,
@@ -473,18 +473,20 @@
   border-top: 1px solid var(--card-border-color);
 }
 
-.timeline-view-controls select,
+.timeline-view-select {
+  min-width: 152px;
+}
+
 .timeline-filter-input {
-  min-height: 36px;
+  min-height: 34px;
   padding: 6px 12px;
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
   background: var(--settings-input-bg);
-  color: var(--text-color);
+  color: var(--settings-input-text);
   font: 500 0.85rem var(--ui-font-sans);
 }
-.timeline-view-controls select:focus,
 .timeline-filter-input:focus { outline: none; border-color: var(--primary-color); }
 .timeline-filter-input { width: min(360px, 60vw); font-family: var(--ui-font-mono); }
 

@@ -564,7 +564,9 @@ async function hideProcess() {
   width: min(440px, 100vw);
   height: 100dvh;
   max-height: 100dvh;
-  background: var(--flyout-bg);
+  background-color: var(--flyout-bg);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
   backdrop-filter: var(--flyout-blur);
   border-inline-start: var(--flyout-border);
   border-radius: var(--radius-drawer) 0 0 var(--radius-drawer);
@@ -810,7 +812,7 @@ async function hideProcess() {
   transition: background-color var(--motion-fast) var(--motion-standard), transform 100ms ease;
 }
 .secondary-action { background: var(--control-bg); border-color: var(--control-border); color: var(--text-color); }
-.danger-confirm { background: var(--danger-color); color: #ffffff; }
+.danger-confirm { background: var(--danger-color); color: var(--on-danger, #ffffff); }
 .primary-action:disabled,
 .danger-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
 

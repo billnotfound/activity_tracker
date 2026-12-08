@@ -52,7 +52,10 @@
             :aria-label="isDark ? t('app.lightMode') : t('app.darkMode')"
             :aria-pressed="isDark"
           >
-            <component :is="isDark ? Sun : Moon" :size="18" aria-hidden="true" />
+            <Transition name="theme-icon-morph" mode="out-in">
+              <Sun v-if="isDark" key="sun" :size="18" aria-hidden="true" />
+              <Moon v-else key="moon" :size="18" aria-hidden="true" />
+            </Transition>
           </button>
         </div>
       </div>
@@ -281,6 +284,23 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
   &:active {
     transform: scale(0.94);
   }
+}
+
+.theme-icon-morph-enter-active,
+.theme-icon-morph-leave-active {
+  transition:
+    opacity 150ms var(--motion-standard),
+    transform 220ms var(--motion-decel);
+}
+
+.theme-icon-morph-enter-from {
+  opacity: 0;
+  transform: rotate(-75deg) scale(0.55);
+}
+
+.theme-icon-morph-leave-to {
+  opacity: 0;
+  transform: rotate(75deg) scale(0.55);
 }
 
 .main-content {

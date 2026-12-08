@@ -20,8 +20,8 @@ const STORAGE_KEY = REDESIGN_THEME_STORAGE_KEY
 const COLOR_MODES = new Set(['system', 'light', 'dark', 'schedule'])
 const DEFAULT_LIGHT_START = '07:00'
 const DEFAULT_DARK_START = '19:00'
-// 默认背景透明度 20%（0% = 完全不透明，100% = 背景完全透明 + 亚克力毛玻璃）
-const DEFAULT_FLUENT_TRANSPARENCY = 20
+// 默认背景透明度 0%（0% = 完全不透明/颜色最凸显，100% = 背景完全透明 + 亚克力毛玻璃）
+const DEFAULT_FLUENT_TRANSPARENCY = 0
 
 const ACRYLIC_NOISE_URI =
   `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.032'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E")`
@@ -73,7 +73,7 @@ const scheduleLightStart = ref(DEFAULT_LIGHT_START)
 const scheduleDarkStart = ref(DEFAULT_DARK_START)
 const nowMinutes = ref(currentLocalMinutes())
 let scheduleTimer = null
-// 背景透明度 0..100 (%)：0% = 完全不透明，100% = 背景完全透明
+// 背景透明度 0..100 (%)：0% = 完全不透明（颜色最凸显），100% = 背景完全透明
 const fluentOpacity = ref(DEFAULT_FLUENT_TRANSPARENCY)
 const lightTheme = ref(DEFAULT_LIGHT_THEME)
 const darkTheme = ref(DEFAULT_DARK_THEME)
@@ -122,11 +122,8 @@ function hydrateFromStorage(raw) {
     }
     scheduleLightStart.value = normalizeTimeString(s.scheduleLightStart, DEFAULT_LIGHT_START)
     scheduleDarkStart.value = normalizeTimeString(s.scheduleDarkStart, DEFAULT_DARK_START)
-    if (s.fluentTransparency !== undefined) {
-      fluentOpacity.value = clampTransparency(s.fluentTransparency)
-    } else if (s.fluentOpacity !== undefined && Number.isFinite(Number(s.fluentOpacity))) {
-      // 兼容旧版 40..100 不透明度存储，自动换算为 0..100 背景透明度
-      fluentOpacity.value = clampTransparency(100 - Number(s.fluentOpacity))
+    if (s.fluentSurfaceTransparency !== undefined && Number.isFinite(Number(s.fluentSurfaceTransparency))) {
+      fluentOpacity.value = clampTransparency(s.fluentSurfaceTransparency)
     } else {
       fluentOpacity.value = DEFAULT_FLUENT_TRANSPARENCY
     }
@@ -350,10 +347,12 @@ let pendingOpacity = null
 
 function computeOpacityTokens(value, dark = isDark.value) {
   const num = Number(value)
+  // 透明度 0% -> 背景不透明度 100%（完全实心，颜色最凸显）；透明度 100% -> 背景不透明度 0%（纯透明毛玻璃）
   const transparency = Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : DEFAULT_FLUENT_TRANSPARENCY
-  // 透明度 0% -> 背景不透明度 100%（完全实心）；透明度 100% -> 背景不透明度 0%（纯透明毛玻璃）
   const fillAlpha = Math.max(0, Math.min(100, 100 - transparency))
   const isOpaque = transparency < 0.5
+  const flyoutAlpha = isOpaque ? 100 : Math.round(82 + (fillAlpha / 100) * 18)
+  const controlAlpha = isOpaque ? 100 : Math.round(70 + (fillAlpha / 100) * 30)
   const cardBlurPx = isOpaque ? 0 : Math.round(14 + (transparency / 100) * 14)
   const navBlurPx = isOpaque ? 0 : Math.round(24 + (transparency / 100) * 16)
   const flyoutBlurPx = isOpaque ? 0 : Math.round(26 + (transparency / 100) * 16)
@@ -362,7 +361,8 @@ function computeOpacityTokens(value, dark = isDark.value) {
   return {
     'fluent-card-alpha': `${fillAlpha}%`,
     'fluent-nav-alpha': `${fillAlpha}%`,
-    'fluent-flyout-alpha': `${fillAlpha}%`,
+    'fluent-flyout-alpha': `${flyoutAlpha}%`,
+    'fluent-control-alpha': `${controlAlpha}%`,
     'fluent-card-blur': `${cardBlurPx}px`,
     'fluent-nav-blur': `${navBlurPx}px`,
     'fluent-flyout-blur': `${flyoutBlurPx}px`,
@@ -396,7 +396,9 @@ function applyTheme() {
     metaScheme.name = 'color-scheme'
     document.head.appendChild(metaScheme)
   }
-  metaScheme.setAttribute('content', colorMode.value === 'system' ? 'light dark' : (theme.isDark ? 'dark' : 'light'))
+  const resolvedScheme = theme.isDark ? 'dark' : 'light'
+  metaScheme.setAttribute('content', resolvedScheme)
+  root.style.colorScheme = resolvedScheme
 
   if (prevThemeId) root.classList.remove(`theme-${prevThemeId}`)
   root.classList.toggle('dark-mode', Boolean(theme.isDark))
@@ -408,6 +410,7 @@ function applyTheme() {
   const accent = overrides.value['accent-color'] || theme.colors['accent-color']
 
   const transparency = clampTransparency(fluentOpacity.value)
+  const status = STATUS_COLORS[theme.isDark ? 'dark' : 'light']
   const baseSurfaces = computeDesignSurfaces(style, theme.isDark, primary, secondary)
   // 预设主题可为 Fluent / MD3 提供专属表面微调（如画廊纯白底色）；若用户手动覆盖了配色则回归动态推导
   const surfaces = Object.keys(overrides.value).length
@@ -418,11 +421,13 @@ function applyTheme() {
     'primary-color': primary,
     'secondary-color': secondary,
     'accent-color': accent,
-    ...STATUS_COLORS[theme.isDark ? 'dark' : 'light'],
+    ...status,
     'focus-ring': theme.isDark ? mixHex('#FFFFFF', primary, 0.45) : primary,
     'on-primary': foreground(primary),
     'on-secondary': foreground(secondary),
     'on-accent': foreground(accent),
+    'on-danger': foreground(status['danger-color']),
+    'on-success': foreground(status['success-color']),
     ...computeOpacityTokens(transparency, Boolean(theme.isDark)),
   }
 
@@ -440,7 +445,7 @@ function saveSettings() {
     scheduleLightStart: scheduleLightStart.value,
     scheduleDarkStart: scheduleDarkStart.value,
     isDark: isDark.value,
-    fluentTransparency: fluentOpacity.value,
+    fluentSurfaceTransparency: fluentOpacity.value,
     lightTheme: lightTheme.value,
     darkTheme: darkTheme.value,
     pageTransition: pageTransition.value,

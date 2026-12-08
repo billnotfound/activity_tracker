@@ -10,9 +10,16 @@
         <button v-if="titleMode" type="button" class="p-button p-button-secondary usage-back" @click="titleMode = false">
           <ArrowLeft :size="16" />{{ t('usage.backToProgram') }}
         </button>
-        <label v-if="!titleMode && programs.length > 1" class="usage-field">{{ t('usage.program') }}
-          <select v-model="name" class="memphis-select"><option v-for="app in programs" :key="app.processName" :value="app.processName">{{ app.displayName || app.processName }}</option></select>
-        </label>
+        <div v-if="!titleMode && programs.length > 1" class="usage-field">
+          <label :for="programSelectId">{{ t('usage.program') }}</label>
+          <UiSelect
+            :id="programSelectId"
+            v-model="name"
+            :options="programOptions"
+            :aria-label="t('usage.program')"
+            block
+          />
+        </div>
         <section v-if="titleMode" class="usage-title-filter">
           <h3>{{ t('usage.titleFilter') }}</h3>
           <RegexBuilder :key="`${name}:${titleText}`" v-model="titlePattern" :initial-text="titleText" @validity-change="titleValid = $event" />
@@ -48,7 +55,7 @@
   </Teleport>
 </template>
 <script setup>
-import { ref, computed, watch, inject, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, inject, onBeforeUnmount, nextTick, useId } from 'vue'
 import { ArrowLeft, X } from '@lucide/vue'
 import { useI18n } from '../../i18n/index.js'
 import { useActivityDay } from '../../composables/useActivityDay.js'
@@ -58,6 +65,7 @@ import { addLocalDays, toLocalDatetimeString } from '../../utils/date.js'
 import { fmtShortDur } from '../../utils/time.js'
 import UiNotice from '../../components/UiNotice.vue'
 import RegexBuilder from './RegexBuilder.vue'
+import UiSelect from './UiSelect.vue'
 
 const props = defineProps({
   visible: Boolean,
@@ -69,8 +77,13 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:visible'])
 const { t } = useI18n()
+const programSelectId = `usage-program-${useId()}`
 const apiBase = inject('apiBase', '')
 const { effectiveDayStart } = useActivityDay()
+const programOptions = computed(() => props.programs.map(app => ({
+  value: app.processName,
+  label: app.displayName || app.processName,
+})))
 const dialog = ref(null)
 const name = ref('')
 const icon = ref('')
@@ -208,7 +221,9 @@ onBeforeUnmount(() => { revision++; controller?.abort(); clearTimeout(reloadTime
   overflow: auto;
   border: var(--flyout-border);
   border-radius: var(--radius-dialog);
-  background: var(--flyout-bg);
+  background-color: var(--flyout-bg);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
   backdrop-filter: var(--flyout-blur);
   color: var(--text-color);
   box-shadow: var(--flyout-shadow);
@@ -275,7 +290,8 @@ h3 { margin-bottom: 12px; font-size: 0.96rem; font-weight: 600; }
 .usage-totals article + article strong { color: var(--secondary-color); }
 strong { font-family: var(--ui-font-display); font-size: 1.65rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .usage-field { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 500; }
-input, select {
+.usage-field > label { font-size: 0.85rem; font-weight: 500; color: var(--text-color); }
+input {
   width: 100%;
   min-width: 0;
   padding: 8px 11px;
@@ -283,10 +299,11 @@ input, select {
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
   background: var(--settings-input-bg);
-  color: var(--text-color);
+  color: var(--settings-input-text);
+  color-scheme: inherit;
   font: inherit;
 }
-input:focus, select:focus { outline: none; border-color: var(--primary-color); }
+input:focus { outline: none; border-color: var(--primary-color); }
 .usage-range-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .usage-custom-total {
   display: flex;
