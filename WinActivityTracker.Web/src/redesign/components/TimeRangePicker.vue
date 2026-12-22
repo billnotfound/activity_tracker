@@ -514,11 +514,13 @@ defineExpose({ setRange, refreshNow })
 
 <style lang="scss" scoped>
 .time-range-picker {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
   gap: 10px 14px;
-  padding: 10px 14px;
+  padding: 8px 10px;
   background-color: var(--card-bg);
   border: var(--card-border-width) solid var(--card-border-color);
   border-radius: var(--radius-card);
@@ -543,7 +545,7 @@ defineExpose({ setRange, refreshNow })
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--settings-input-text);
   font-family: var(--ui-font-sans);
   font-size: 0.9rem;
@@ -628,7 +630,7 @@ defineExpose({ setRange, refreshNow })
 .readout-duration {
   padding: 2px 9px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-size: 0.78rem;
   font-weight: 600;
@@ -695,7 +697,7 @@ defineExpose({ setRange, refreshNow })
 
   &.active {
     border-color: var(--primary-color);
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
     font-weight: 600;
   }
@@ -729,7 +731,7 @@ defineExpose({ setRange, refreshNow })
   padding: 10px 12px;
   border: 1.5px solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   display: grid;
   gap: 6px;
   cursor: pointer;

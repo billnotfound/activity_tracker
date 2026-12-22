@@ -16,6 +16,8 @@
 
 html {
   color-scheme: light;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
 
   &.dark-mode {
     color-scheme: dark;
@@ -51,13 +53,55 @@ body {
   font-family: var(--ui-font-sans);
   font-size: 14px;
   line-height: 1.5;
-  background: var(--surface-ground);
+  background: transparent;
   color: var(--text-color);
+  text-shadow: var(--wallpaper-text-shadow, none);
+  overflow-x: clip;
   transition:
     background-color var(--motion-normal) var(--motion-standard),
     color var(--motion-normal) var(--motion-standard);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-has-wallpaper='true'] {
+  .page-title {
+    color: var(--wallpaper-bare-text-color, var(--text-color));
+    text-shadow: var(--wallpaper-bare-text-shadow, none);
+  }
+}
+
+// Solid accent buttons & filled badges stay razor-sharp without inherited halo shadow
+.p-button:not(.p-button-secondary):not(.p-button-text),
+.icon-btn.primary,
+.ws-btn.primary,
+.custom-palette-save,
+.preview-button,
+.apply-time-button,
+.primary-action,
+.danger-confirm,
+.confirm-btn,
+.calendar-cell.is-selected,
+.calendar-cell.is-range-start,
+.calendar-cell.is-range-end,
+.selected-range > span,
+.target-range > span {
+  text-shadow: none;
+}
+
+// Live-cursor circular light/dark ripple transition (razor-sharp boundary from 0px)
+html[data-theme-ripple='1']::view-transition-old(root),
+html[data-theme-ripple='1']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-ripple='1']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-ripple='1']::view-transition-new(root) {
+  z-index: 9999;
 }
 
 h1, h2, h3, h4, p {
@@ -112,7 +156,7 @@ html[data-ui-style='md3'] .page-title {
 .p-datatable {
   border: 1px solid var(--card-border-color);
   border-radius: var(--radius-md);
-  background: var(--surface-card);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
   overflow: hidden;
 
   .p-datatable-table {
@@ -121,7 +165,7 @@ html[data-ui-style='md3'] .page-title {
   }
 
   .p-datatable-thead > tr > th {
-    background: var(--surface-100);
+    background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
     color: var(--text-color-secondary);
     border: 0;
     border-bottom: 1px solid var(--card-border-color);
@@ -263,10 +307,10 @@ html[data-ui-style='md3'] .icon-btn {
   width: 40px;
   height: 40px;
   border-color: transparent;
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 
   &:hover:not(:disabled) {
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
     border-color: transparent;
   }
@@ -282,7 +326,7 @@ html[data-ui-style='md3'] .icon-btn {
   }
 
   &.secondary {
-    background: var(--secondary-container);
+    background: var(--container-secondary-bg);
     color: var(--on-secondary-container);
   }
 }
@@ -313,12 +357,12 @@ html[data-ui-style='md3'] .icon-btn {
   }
 }
 
-// Fluent 2 ToggleSwitch
+// Fluent 2 ToggleSwitch (symmetric 3px left/right thumb padding inside 40x20 pill)
 html[data-ui-style='fluent'] .icon-toggle,
 :root:not([data-ui-style]) .icon-toggle {
   width: 40px;
   height: 20px;
-  border: 1.5px solid var(--text-color-secondary);
+  border: 1px solid var(--text-color-secondary);
   background: transparent;
 
   svg {
@@ -358,14 +402,14 @@ html[data-ui-style='fluent'] .icon-toggle,
 
     &::after {
       background: var(--on-primary);
-      transform: translate(19px, -50%);
+      transform: translate(20px, -50%);
     }
 
     &:hover:not(:disabled) {
       background: color-mix(in oklab, var(--primary-color) 90%, var(--text-color));
 
       &::after {
-        transform: translate(17px, -50%);
+        transform: translate(18px, -50%);
       }
     }
   }
@@ -376,7 +420,7 @@ html[data-ui-style='md3'] .icon-toggle {
   width: 52px;
   height: 32px;
   border: 2px solid var(--surface-400);
-  background: var(--surface-200);
+  background: var(--surface-panel-200-bg);
 
   // Thumb
   &::before {
@@ -553,7 +597,7 @@ html[data-ui-style='md3'] .icon-toggle {
     border: 1px solid var(--control-border);
     border-bottom-color: var(--control-border-bottom);
     border-radius: var(--radius-control);
-    background: var(--settings-input-bg);
+    background: var(--input-surface-bg);
     color: var(--settings-input-text);
     font: inherit;
     transition:
@@ -636,7 +680,7 @@ html[data-ui-style='md3'] .icon-toggle {
     padding: 12px 14px;
     border: 1px dashed color-mix(in oklab, var(--primary-color) 55%, var(--card-border-color));
     border-radius: var(--radius-control);
-    background: var(--surface-100);
+    background: var(--surface-panel-bg);
     font-family: var(--ui-font-mono);
     font-size: 1.02rem;
     letter-spacing: 0.08em;

@@ -259,7 +259,8 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 2;
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
+  backdrop-filter: var(--surface-control-blur, none);
 }
 
 .water-body {
@@ -317,7 +318,8 @@
   z-index: 3;
   padding: 4px 8px;
   border: 1px solid var(--warning-color);
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
+  backdrop-filter: var(--surface-control-blur, none);
   color: var(--text-color);
   font-size: .72rem;
   font-weight: 600;
@@ -379,7 +381,8 @@
   thead {
     position: sticky;
     top: 0;
-    background: var(--surface-card);
+    background: var(--surface-card-control-bg);
+    backdrop-filter: var(--surface-control-blur, none);
     z-index: 2;
     // Single accent rule; a th border would not stay with the sticky header.
     box-shadow: 0 2px 0 var(--primary-color);
@@ -403,7 +406,7 @@
       &:last-child { border-bottom: 0; }
 
       &:hover {
-        background: var(--surface-100);
+        background: var(--surface-panel-bg);
         box-shadow: inset 3px 0 0 var(--primary-color);
       }
 
@@ -419,7 +422,7 @@
         box-shadow: inset 4px 0 0 var(--danger-color);
       }
 
-      &.selected { background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-card)); }
+      &.selected { background: color-mix(in srgb, var(--primary-color) 14%, var(--surface-card-control-bg)); }
 
       td {
         padding: 12px 16px;

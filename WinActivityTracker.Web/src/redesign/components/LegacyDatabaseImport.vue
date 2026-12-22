@@ -169,7 +169,7 @@ p { margin: 12px 0; line-height: 1.55; color: var(--text-color-secondary); }
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px dashed var(--control-border);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 }
 .file-field span { font-weight: 500; font-size: 0.88rem; color: var(--text-color); }
 .file-field input { max-width: 100%; font: inherit; }
@@ -180,7 +180,7 @@ p { margin: 12px 0; line-height: 1.55; color: var(--text-color-secondary); }
   border-radius: var(--radius-md);
 }
 .import-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.import-table thead th { background: var(--surface-100); color: var(--text-color-secondary); font-weight: 600; font-size: 0.8rem; }
+.import-table thead th { background: var(--surface-panel-bg); color: var(--text-color-secondary); font-weight: 600; font-size: 0.8rem; }
 .import-table th, .import-table td { padding: 10px 12px; border-bottom: 1px solid var(--card-border-color); text-align: left; }
 .import-table tbody tr:last-child td, .import-table tbody tr:last-child th { border-bottom: 0; }
 .import-table td:nth-child(n+3) { font-variant-numeric: tabular-nums; }

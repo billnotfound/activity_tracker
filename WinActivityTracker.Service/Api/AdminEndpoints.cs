@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Net.WebSockets;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using WinActivityTracker.Core.Data;
@@ -12,6 +15,8 @@ public static class AdminEndpoints
     {
         app.MapGet("/api/status", GetStatus);
         app.MapGet("/api/version", GetVersion);
+        app.MapGet("/api/wallpaper/desktop", GetDesktopWallpaper);
+        app.MapGet("/api/wallpaper/desktop/ws", StreamDesktopWallpaperAsync);
         app.MapGet("/api/settings", GetSettings);
         app.MapPut("/api/settings", PutSettings);
         app.MapGet("/api/paths", GetPaths);
@@ -40,8 +45,186 @@ public static class AdminEndpoints
             version = info.Version,
             informationalVersion = info.InformationalVersion,
             gitCommit = info.GitCommit,
-            dirty = info.Dirty
+            dirty = info.Dirty,
+            rid = AppUpdateService.DetectRuntimeIdentifier(),
+            selfContained = AppUpdateService.DetectSelfContained()
         });
+    }
+
+    private static IResult GetDesktopWallpaper(
+        HttpContext context,
+        string? mode = null,
+        int? maxEdge = null,
+        int? quality = null)
+    {
+        var forceLive = string.Equals(mode, "live", StringComparison.OrdinalIgnoreCase);
+        var ifNoneMatch = context.Request.Headers.IfNoneMatch.FirstOrDefault();
+        var captured = DesktopWallpaperCapture.Capture(
+            forceLiveLayer: forceLive,
+            maxEdge: maxEdge ?? 2560,
+            jpegQuality: quality ?? 90,
+            ifNoneMatch: ifNoneMatch);
+        if (captured is null)
+            return Results.NotFound(new { error = "Desktop wallpaper not found." });
+
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["X-Wallpaper-Source"] = captured.Source;
+        if (!string.IsNullOrWhiteSpace(captured.ETag))
+            context.Response.Headers.ETag = captured.ETag;
+
+        if (captured.NotModified)
+            return Results.StatusCode(StatusCodes.Status304NotModified);
+
+        return Results.File(captured.Bytes, captured.ContentType);
+    }
+
+    private const int MAX_WALLPAPER_WS_STREAMS = 3;
+
+    private static async Task StreamDesktopWallpaperAsync(
+        HttpContext context,
+        string? mode = null,
+        int? maxEdge = null,
+        int? quality = null,
+        int? fps = null)
+    {
+        if (!context.WebSockets.IsWebSocketRequest)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        var active = DesktopWallpaperCapture.IncrementActiveStreams();
+        if (active > MAX_WALLPAPER_WS_STREAMS)
+        {
+            DesktopWallpaperCapture.DecrementActiveStreams();
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return;
+        }
+
+        try
+        {
+            using var ws = await context.WebSockets.AcceptWebSocketAsync();
+            var ct = context.RequestAborted;
+            var forceLive = string.Equals(mode, "live", StringComparison.OrdinalIgnoreCase);
+            var targetFps = Math.Clamp(fps ?? 60, 15, 60);
+            var minFrameMs = 1000.0 / targetFps;
+
+            using var session = new DesktopWallpaperCapture.LiveStreamSession(
+                maxEdge: maxEdge ?? 1280,
+                jpegQuality: quality ?? 72);
+
+            // Credit semaphore keeps at most 1 frame in flight so localhost WebSocket
+            // stays pinned to 1-frame latency (~16ms) with pipeline overlap between
+            // server capture and browser decode+paint.
+            using var frameCredit = new SemaphoreSlim(1, 2);
+            using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var recvTask = Task.Run(async () =>
+            {
+                var buf = new byte[64];
+                try
+                {
+                    while (ws.State == WebSocketState.Open && !streamCts.IsCancellationRequested)
+                    {
+                        var result = await ws.ReceiveAsync(buf, streamCts.Token);
+                        if (result.MessageType == WebSocketMessageType.Close)
+                        {
+                            streamCts.Cancel();
+                            break;
+                        }
+                        if (result.Count > 0 && frameCredit.CurrentCount < 2)
+                        {
+                            frameCredit.Release();
+                        }
+                    }
+                }
+                catch
+                {
+                    streamCts.Cancel();
+                }
+            }, CancellationToken.None);
+
+            var sw = Stopwatch.StartNew();
+            string lastSource = string.Empty;
+
+            try
+            {
+                while (ws.State == WebSocketState.Open && !streamCts.IsCancellationRequested)
+                {
+                    var frameStartMs = sw.Elapsed.TotalMilliseconds;
+                    var frame = session.CaptureNextFrame(forceLiveLayer: forceLive);
+
+                    if (frame is null)
+                    {
+                        await Task.Delay(500, streamCts.Token);
+                        continue;
+                    }
+
+                    if (!string.Equals(lastSource, frame.Value.Source, StringComparison.Ordinal))
+                    {
+                        lastSource = frame.Value.Source;
+                        var metaJson = JsonSerializer.SerializeToUtf8Bytes(new
+                        {
+                            type = "meta",
+                            source = lastSource,
+                            targetFps,
+                        });
+                        await ws.SendAsync(metaJson, WebSocketMessageType.Text, endOfMessage: true, streamCts.Token);
+                    }
+
+                    if (frame.Value.Changed && frame.Value.Payload.Count > 0)
+                    {
+                        // Wait for client ACK before pushing the next binary frame (backpressure)
+                        var gotCredit = await frameCredit.WaitAsync(TimeSpan.FromSeconds(2), streamCts.Token);
+                        if (!gotCredit) continue;
+
+                        await ws.SendAsync(frame.Value.Payload, WebSocketMessageType.Binary, endOfMessage: true, streamCts.Token);
+                    }
+
+                    if (string.Equals(frame.Value.Source, "workerw-live", StringComparison.Ordinal))
+                    {
+                        var elapsedMs = sw.Elapsed.TotalMilliseconds - frameStartMs;
+                        var remainMs = minFrameMs - elapsedMs;
+                        if (remainMs >= 1.5)
+                            await Task.Delay((int)Math.Floor(remainMs), streamCts.Token);
+                    }
+                    else
+                    {
+                        // Static wallpaper active: gently check for file changes or newly launched dynamic wallpaper
+                        await Task.Delay(1000, streamCts.Token);
+                    }
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (WebSocketException) { }
+
+            streamCts.Cancel();
+            if (ws.State == WebSocketState.CloseReceived)
+            {
+                try
+                {
+                    using var closeCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+                    await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "closed", closeCts.Token);
+                }
+                catch { }
+            }
+            else if (ws.State == WebSocketState.Open)
+            {
+                try
+                {
+                    using var closeCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+                    await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "closed", closeCts.Token);
+                }
+                catch { }
+            }
+
+            try { await recvTask; } catch { }
+        }
+        catch (OperationCanceledException) { }
+        catch (WebSocketException) { }
+        finally
+        {
+            DesktopWallpaperCapture.DecrementActiveStreams();
+        }
     }
 
     private static IResult GetSettings(SettingsService settings) =>

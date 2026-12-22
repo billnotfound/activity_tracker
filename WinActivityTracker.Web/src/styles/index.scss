@@ -6,8 +6,9 @@
 @use './memphis/themes';
 @use './controls';
 
-// Ubuntu Font Family
+// Ubuntu (Latin/Digits) + Dream Han Sans CN (CJK 黑体)
 @import '../fonts/ubuntu/ubuntu.css';
+@import '../fonts/dream-han-sans/dream-han-sans.css';
 
 // Global reset and base styles
 * {
@@ -16,19 +17,67 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+}
+
 body {
-  // Ubuntu has no CJK glyphs; name the system CJK UI fonts explicitly so
-  // Chinese text does not fall through to an arbitrary browser default.
-  font-family: 'Ubuntu', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background: var(--surface-ground, #FFFFFF);
+  font-family: var(--ui-font-sans);
+  font-weight: 400;
+  background: transparent;
   color: var(--text-color, #212529);
+  text-shadow: var(--wallpaper-text-shadow, none);
+  overflow-x: clip;
   transition: background-color 0.3s, color 0.3s;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+html[data-has-wallpaper='true'] {
+  .page-title,
+  .settings-tabs-nav .p-tab,
+  .dashboard .period-btn,
+  .time-range-picker .duration-display,
+  .time-range-picker .arrow-wrap {
+    color: var(--wallpaper-bare-text-color, var(--text-color)) !important;
+    text-shadow: var(--wallpaper-bare-text-shadow, none);
+  }
+}
+
+.p-button:not(.p-button-secondary),
+.ws-btn.primary,
+.preview-button,
+.apply-time-button,
+.enc-submit,
+.btn.btn-primary {
+  text-shadow: none;
+}
+
+// Live-cursor circular light/dark ripple transition (razor-sharp boundary from 0px)
+html[data-theme-ripple='1']::view-transition-old(root),
+html[data-theme-ripple='1']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-ripple='1']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-ripple='1']::view-transition-new(root) {
+  z-index: 9999;
+}
+
 code, pre, .code, .mono {
-  font-family: 'Ubuntu Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--ui-font-mono);
 }
 
 #app {
@@ -36,9 +85,20 @@ code, pre, .code, .mono {
 }
 
 :root {
+  --ui-font-sans: 'Ubuntu', 'Dream Han Sans CN', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ui-font-display: var(--ui-font-sans);
+  --ui-font-mono: 'Ubuntu Mono', 'Dream Han Sans CN', 'Consolas', 'Monaco', 'Microsoft YaHei UI', monospace;
   --settings-input-bg: #FFFFFF;
   --settings-input-text: #000000;
   --settings-input-placeholder: #626262;
+  --surface-panel-bg: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+  --surface-panel-200-bg: color-mix(in srgb, var(--surface-200) var(--surface-control-alpha, 100%), transparent);
+  --surface-card-control-bg: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+  --input-surface-bg: color-mix(in srgb, var(--settings-input-bg, var(--surface-card)) var(--surface-control-alpha, 100%), transparent);
+  --container-primary-bg: color-mix(in srgb, var(--primary-container, color-mix(in srgb, var(--primary-color) 16%, var(--surface-card))) var(--surface-container-alpha, 100%), transparent);
+  --container-secondary-bg: color-mix(in srgb, var(--secondary-container, color-mix(in srgb, var(--secondary-color) 16%, var(--surface-card))) var(--surface-container-alpha, 100%), transparent);
+  --flyout-bg: color-mix(in srgb, var(--surface-card) var(--surface-flyout-alpha, 100%), transparent);
+  --flyout-blur: var(--surface-flyout-blur, none);
 
   // Line system. Every frame (cards, selection frames, wheels) uses the same
   // width and the same strong line; form controls and inner dividers use the
@@ -95,14 +155,14 @@ html.dark-mode {
   }
 }
 
-// PrimeVue DataTable override
+// PrimeVue DataTable override (respects element transparency)
 .p-datatable {
   border: 2px solid var(--surface-200) !important;
   border-radius: 0 !important;
-  background: var(--surface-card) !important;
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent) !important;
 
   .p-datatable-thead > tr > th {
-    background: var(--surface-card) !important;
+    background: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent) !important;
     color: var(--text-color) !important;
     border: none !important;
     border-bottom: 2px solid var(--primary-color) !important;
@@ -111,12 +171,12 @@ html.dark-mode {
   }
 
   .p-datatable-tbody > tr {
-    transition: all 0.2s ease !important;
+    transition: background-color 0.16s ease !important;
     border-bottom: 1px solid var(--surface-200) !important;
-    background: var(--surface-card) !important;
+    background: transparent !important;
 
     &:hover {
-      background: var(--surface-100) !important;
+      background: color-mix(in srgb, var(--surface-100) 72%, transparent) !important;
     }
 
     td {
@@ -156,18 +216,24 @@ html.dark-mode {
       font-weight: 600 !important;
       font-size: 0.9rem;
       padding: 12px 24px !important;
-      transition: all 0.2s ease !important;
+      transition:
+        transform 0.14s cubic-bezier(0.22, 0.72, 0.18, 1),
+        color 0.14s ease-out !important;
       color: var(--text-color) !important;
+      will-change: transform;
 
       &:hover {
         background: transparent !important;
         border-color: transparent !important;
-        transform: translateY(-2px);
         box-shadow: none;
       }
 
+      &[data-frame-hovered='true'] {
+        transform: translate3d(var(--mag-x, 0px), calc(-2px + var(--mag-y, 0px)), 0);
+      }
+
       &:active {
-        transform: translateY(1px) scale(0.98);
+        transform: translate3d(0, 1px, 0) scale(0.98);
         box-shadow: 0 1px 0 var(--primary-color);
       }
     }
@@ -367,12 +433,12 @@ html.dark-mode {
   }
 
   &.table-hover tbody tr:hover {
-    background-color: var(--surface-100);
+    background-color: var(--surface-panel-bg);
     color: var(--text-color);
   }
 
   .table-primary {
-    background-color: var(--surface-100);
+    background-color: var(--surface-panel-bg);
     color: var(--text-color);
   }
 
@@ -383,18 +449,19 @@ html.dark-mode {
 
 // Card theme support
 .card {
-  background-color: var(--surface-card);
+  background-color: color-mix(in srgb, var(--surface-card) var(--surface-card-alpha, 100%), transparent);
+  backdrop-filter: var(--surface-card-blur, none);
   border-color: var(--surface-200);
   color: var(--text-color);
 
   .card-header {
-    background-color: var(--surface-card);
+    background-color: var(--surface-card-control-bg);
     border-color: var(--surface-200);
     color: var(--text-color);
   }
 
   .card-body {
-    background-color: var(--surface-card);
+    background-color: transparent;
     color: var(--text-color);
   }
 }
@@ -402,12 +469,12 @@ html.dark-mode {
 // Form controls theme support
 .form-control,
 .form-select {
-  background-color: var(--surface-card);
+  background-color: var(--input-surface-bg);
   border-color: var(--surface-200);
   color: var(--text-color);
 
   &:focus {
-    background-color: var(--surface-card);
+    background-color: var(--input-surface-bg);
     border-color: var(--primary-color);
     color: var(--text-color);
   }
@@ -439,7 +506,7 @@ html.dark-mode {
     color: var(--text-color);
 
     &:hover {
-      background-color: var(--surface-100);
+      background-color: var(--surface-panel-bg);
       border-color: var(--primary-color);
     }
   }
@@ -447,7 +514,7 @@ html.dark-mode {
 
 // Alert theme support
 .alert {
-  background-color: var(--surface-100);
+  background-color: var(--surface-panel-bg);
   border-color: var(--surface-200);
   color: var(--text-color);
 
@@ -489,7 +556,8 @@ html.dark-mode {
   width: min(480px, 100%);
   max-height: calc(100vh - 48px);
   overflow: auto;
-  background: var(--surface-card, #FFFFFF);
+  background: color-mix(in srgb, var(--surface-card, #FFFFFF) var(--surface-flyout-alpha, 100%), transparent);
+  backdrop-filter: var(--surface-flyout-blur, none);
   color: var(--text-color);
   border: var(--frame-width) solid var(--line-strong);
   box-shadow: 6px 6px 0 color-mix(in srgb, var(--primary-color) 70%, transparent);
@@ -558,7 +626,7 @@ html.dark-mode {
     margin-top: 10px;
     padding: 12px;
     border: 2px dashed color-mix(in srgb, var(--text-color) 60%, transparent);
-    font-family: 'Ubuntu Mono', 'Consolas', monospace;
+    font-family: var(--ui-font-mono);
     font-size: 1.05rem;
     letter-spacing: 1px;
     word-break: break-all;

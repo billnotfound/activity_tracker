@@ -179,13 +179,13 @@
 <script setup>
 import { useActivityDay } from '../composables/useActivityDay.js'
 import { activityDayLabel, activityBounds, summaryQuery } from '../utils/activityDay.js'
-import ProgramUsageDialog from '../components/ProgramUsageDialog.vue'
-import { ref, inject, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
+import { ref, inject, onMounted, onUnmounted, computed, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { fmtShortDur, parseUtcTs, toLocalDateString, toLocalDatetimeString } from '../utils/time.js'
 import { mergeByProcessName } from '../utils/process.js'
 import { useI18n } from '../i18n/index.js'
 import { useTheme } from '../composables/useTheme.js'
+import { useBackground } from '../composables/useBackground.js'
 import { useDashboardPeriod } from '../composables/useDashboardPeriod.js'
 import { echarts } from '../utils/echartsInit.js'
 import { buildDisplayMedia, buildMediaRing } from '../utils/dashboardMedia.js'
@@ -193,15 +193,19 @@ import { escapeHtml } from '../utils/html.js'
 import { configWriteHeaders, ensureConfigWriteSucceeded } from '../utils/configVersion.js'
 import MemphisCard from '../components/MemphisCard.vue'
 import TimeWheel from '../components/TimeWheel.vue'
-import ProcessActionDrawer from '../components/ProcessActionDrawer.vue'
 import { chartTooltip, useChartTooltipAvoidance } from '../utils/chartTooltip.js'
-import ProcessContextMenu from '../components/ProcessContextMenu.vue'
-import MediaJumpMenu from '../components/MediaJumpMenu.vue'
 import { ArrowLeft, LoaderCircle, Play, Pause, X } from '@lucide/vue'
 
+const ProgramUsageDialog = defineAsyncComponent(() => import('../components/ProgramUsageDialog.vue'))
+const ProcessActionDrawer = defineAsyncComponent(() => import('../components/ProcessActionDrawer.vue'))
+const ProcessContextMenu = defineAsyncComponent(() => import('../components/ProcessContextMenu.vue'))
+const MediaJumpMenu = defineAsyncComponent(() => import('../components/MediaJumpMenu.vue'))
+
 const apiBase = inject('apiBase')
+const pageActive = inject('pageActive', ref(true))
 const { t } = useI18n()
-const { isDark, applyAutoColor } = useTheme()
+const { isDark, themeRevision, applyAutoColor } = useTheme()
+const { backgroundRevision } = useBackground()
 const { effectiveDayStart } = useActivityDay()
 const todayLabel = () => activityDayLabel(new Date(), effectiveDayStart.value)
 function summaryUrl(from, to = from) {
@@ -561,7 +565,7 @@ async function openOverviewProcessTitles(item) {
 
 function startPolling() {
   stopPolling()
-  if (abortController.signal.aborted || refreshCalendar()) return
+  if (!pageActive.value || abortController.signal.aborted || refreshCalendar()) return
   const generation = pollingGeneration
   loadSummary().finally(() => {
     if (generation === pollingGeneration) schedulePolling()
@@ -570,7 +574,7 @@ function startPolling() {
 
 function schedulePolling() {
   stopPolling()
-  if (document.hidden || abortController.signal.aborted) return
+  if (!pageActive.value || document.hidden || abortController.signal.aborted) return
   const generation = pollingGeneration
   if (period.value === 'today' && pickDate.value === todayLabel()) {
     timer = setTimeout(async () => {
@@ -598,7 +602,7 @@ function stopPolling() {
 }
 
 function handleVisibility() {
-  if (document.hidden) {
+  if (document.hidden || !pageActive.value) {
     stopPolling()
     activeSummaryController?.abort()
     loadId++
@@ -675,42 +679,57 @@ onMounted(async () => {
   window.addEventListener('resize', handleResize)
   document.addEventListener('visibilitychange', handleVisibility)
   calendarTimer = setInterval(() => {
-    if (!document.hidden) refreshCalendar()
+    if (!document.hidden && pageActive.value) refreshCalendar()
   }, 60_000)
-  try {
-    const r = await fetch(`${apiBase}/api/settings`, { signal: abortController.signal })
-    if (r.ok) {
-      const s = await r.json()
-      mergeSameProcess.value = s.mergeSameProcessSwitches ?? true
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error('Failed to load settings:', e)
-  }
-  if (abortController.signal.aborted) return
-  await loadSummary()
-  if (abortController.signal.aborted) return
-  schedulePolling()
 
-  // Fetch earliest record to constrain date wheels
-  try {
-    const r = await fetch(`${apiBase}/api/db/stats`, { signal: abortController.signal })
-    if (r.ok) {
-      const stats = await r.json()
-      if (stats.oldestRecord) {
-        earliestDate.value = new Date(`${activityDayLabel(parseUtcTs(stats.oldestRecord), effectiveDayStart.value)}T00:00:00`)
+  const settingsPromise = fetch(`${apiBase}/api/settings`, { signal: abortController.signal })
+    .then(async (r) => {
+      if (r.ok) {
+        const s = await r.json()
+        mergeSameProcess.value = s.mergeSameProcessSwitches ?? true
       }
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error('Failed to fetch DB stats:', e)
-  }
+    })
+    .catch((e) => {
+      if (e.name !== 'AbortError') console.error('Failed to load settings:', e)
+    })
+
+  const dbStatsPromise = fetch(`${apiBase}/api/db/stats`, { signal: abortController.signal })
+    .then(async (r) => {
+      if (r.ok) {
+        const stats = await r.json()
+        if (stats.oldestRecord) {
+          earliestDate.value = new Date(`${activityDayLabel(parseUtcTs(stats.oldestRecord), effectiveDayStart.value)}T00:00:00`)
+        }
+      }
+    })
+    .catch((e) => {
+      if (e.name !== 'AbortError') console.error('Failed to fetch DB stats:', e)
+    })
+
+  await settingsPromise
+  if (abortController.signal.aborted) return
+  await Promise.allSettled([loadSummary(), dbStatsPromise])
+  if (abortController.signal.aborted) return
+  if (pageActive.value) schedulePolling()
 
   // Position the sliding frame on the initially active button
   if (!abortController.signal.aborted) updateFrame()
 })
 
-// Watch for theme changes and re-render charts
-watch(isDark, () => {
-  console.log('Theme changed, re-rendering charts')
+watch(pageActive, (active) => {
+  if (!active) {
+    stopPolling()
+    return
+  }
+  nextTick(() => {
+    updateFrame()
+    handleResize()
+  })
+  startPolling()
+})
+
+// Watch for applied theme & background/transparency changes and re-render charts
+watch([themeRevision, backgroundRevision], () => {
   if (focusChart && summary.value && summary.value.length > 0) {
     renderCharts(summary.value)
   }
@@ -718,7 +737,7 @@ watch(isDark, () => {
     renderPieChart(summary.value)
   }
   if (tagPieChart) renderTagPieChart(tagDurations.value)
-})
+}, { flush: 'post' })
 
 onUnmounted(() => {
   stopPolling()
@@ -1016,7 +1035,7 @@ function initialIcon(name, color) {
   const letter = escapeHtml(Array.from(String(name || '?').replace(/\.exe$/i, '').trim())[0]?.toUpperCase() || '?')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">`
     + `<rect width="32" height="32" fill="${fill}"/>`
-    + `<text x="16" y="16" dy=".35em" text-anchor="middle" font-family="Ubuntu, Microsoft YaHei UI, sans-serif" font-size="17" font-weight="700" fill="${ink}">${letter}</text></svg>`
+    + `<text x="16" y="16" dy=".35em" text-anchor="middle" font-family="Ubuntu, Dream Han Sans CN, Microsoft YaHei UI, sans-serif" font-size="17" font-weight="700" fill="${ink}">${letter}</text></svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
@@ -1055,6 +1074,10 @@ async function renderCharts(data) {
   const surface200 = cs.getPropertyValue('--surface-200').trim()
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const primaryColor = cs.getPropertyValue('--primary-color').trim()
+  const fontSans = cs.getPropertyValue('--ui-font-sans').trim() || "'Ubuntu', 'Dream Han Sans CN', sans-serif"
+  const fontMono = cs.getPropertyValue('--ui-font-mono').trim() || "'Ubuntu Mono', 'Dream Han Sans CN', monospace"
+  const textStrokeColor = cs.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(cs.getPropertyValue('--chart-text-stroke-width')) || 0
   // Processes without an extracted icon get their initial on their own color
   // instead of a grey "?" tile.
   const iconImages = icons.map((icon, index) => icon || initialIcon(displayNames[index], colors[index]))
@@ -1114,8 +1137,19 @@ async function renderCharts(data) {
     yAxis: {
       type: 'value',
       name: t('dashboard.chart.durationAxis'),
-      nameTextStyle: { color: secondaryText, fontWeight: 400 },
-      axisLabel: { color: secondaryText },
+      nameTextStyle: {
+        color: secondaryText,
+        fontFamily: fontSans,
+        fontWeight: 400,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
+      axisLabel: {
+        color: secondaryText,
+        fontFamily: fontSans,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
       axisLine: { lineStyle: { color: borderColor, width: 2 } },
       splitLine: { lineStyle: { type: 'dashed', color: surface200 } },
     },
@@ -1146,12 +1180,12 @@ async function renderCharts(data) {
       backgroundColor: surfaceCard,
       borderColor: primaryColor,
       borderWidth: 2,
-      textStyle: { color: textColor, fontWeight: 600, fontFamily: 'Ubuntu Mono' },
+      textStyle: { color: textColor, fontWeight: 600, fontFamily: fontMono },
       formatter: params => {
         const p = params[0]
         const totalSec = Math.round(p.value * 60)
         const displayName = escapeHtml(displayNames[p.dataIndex] || p.name)
-        return `<strong style="font-family:'Ubuntu Mono'">${displayName}</strong><br/>${fmtShortDur(totalSec)}`
+        return `<strong style="font-family:var(--ui-font-mono)">${displayName}</strong><br/>${fmtShortDur(totalSec)}`
       },
     },
   })
@@ -1167,6 +1201,7 @@ async function renderPieChart(data) {
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const primaryColor = cs.getPropertyValue('--primary-color').trim()
   const surface300 = cs.getPropertyValue('--surface-300').trim()
+  const fontMono = cs.getPropertyValue('--ui-font-mono').trim() || "'Ubuntu Mono', 'Dream Han Sans CN', monospace"
   // Same outline as the bar chart and tag pie (black in light, muted in dark).
   const chartStroke = cs.getPropertyValue('--border-color').trim() || textColor
 
@@ -1267,7 +1302,7 @@ async function renderPieChart(data) {
       backgroundColor: surfaceCard,
       borderColor: primaryColor,
       borderWidth: 2,
-      textStyle: { color: textColor, fontFamily: 'Ubuntu Mono' },
+      textStyle: { color: textColor, fontFamily: fontMono },
       formatter: (params) => {
         if (!params.data || !params.data._type) return ''
         if (params.data._type === 'focus') {
@@ -1346,6 +1381,10 @@ async function renderTagPieChart(items) {
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const borderColor = cs.getPropertyValue('--border-color').trim()
   const surface300 = cs.getPropertyValue('--surface-300').trim()
+  const fontSans = cs.getPropertyValue('--ui-font-sans').trim() || "'Ubuntu', 'Dream Han Sans CN', sans-serif"
+  const fontMono = cs.getPropertyValue('--ui-font-mono').trim() || "'Ubuntu Mono', 'Dream Han Sans CN', monospace"
+  const textStrokeColor = cs.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(cs.getPropertyValue('--chart-text-stroke-width')) || 0
   let chartData
 
   if (selectedTagProcess.value) {
@@ -1459,7 +1498,13 @@ async function renderTagPieChart(items) {
       itemWidth: 12,
       itemHeight: 12,
       itemGap: 12,
-      textStyle: { color: textColor, fontFamily: 'Ubuntu, Microsoft YaHei UI, sans-serif', fontSize: 13 },
+      textStyle: {
+        color: textColor,
+        fontFamily: fontSans,
+        fontSize: 13,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
       formatter: name => name.length > 16 ? `${name.slice(0, 15)}…` : name,
     },
     tooltip: {
@@ -1468,7 +1513,7 @@ async function renderTagPieChart(items) {
       backgroundColor: surfaceCard,
       borderColor,
       borderWidth: 2,
-      textStyle: { color: textColor, fontFamily: 'Ubuntu Mono' },
+      textStyle: { color: textColor, fontFamily: fontMono },
       formatter: params => `${escapeHtml(params.name)}<br/>${fmtShortDur(params.value)}`,
     },
     series: [{

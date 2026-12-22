@@ -9,11 +9,11 @@
   font-display: swap;
 }
 
-/* Ubuntu Bold */
+/* Ubuntu Bold (mapped to 600–700 so Classic semi-bold UI avoids faux bolding) */
 @font-face {
   font-family: 'Ubuntu';
   src: url('./Ubuntu-B.ttf') format('truetype');
-  font-weight: 700;
+  font-weight: 600 700;
   font-style: normal;
   font-display: swap;
 }

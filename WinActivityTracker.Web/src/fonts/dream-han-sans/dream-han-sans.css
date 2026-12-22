@@ -1,0 +1,25 @@
+/* Dream Han Sans CN (梦源黑体 简体) — SIL Open Font License 1.1
+ * Source: https://github.com/Pal3love/dream-han-cjk
+ * Restricted via unicode-range to CJK / fullwidth / Kana glyphs so Latin letters
+ * and digits always render cleanly in Ubuntu / Ubuntu Mono.
+ */
+
+/* Slightly heavier regular body weight (W14) for crisp readability */
+@font-face {
+  font-family: 'Dream Han Sans CN';
+  src: url('./DreamHanSansCN-W14.woff2') format('woff2');
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00B7, U+2010-2027, U+2030-203B, U+2190-2199, U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}
+
+/* Balanced medium-bold weight (W18) for headings, navigation, and emphasis */
+@font-face {
+  font-family: 'Dream Han Sans CN';
+  src: url('./DreamHanSansCN-W18.woff2') format('woff2');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00B7, U+2010-2027, U+2030-203B, U+2190-2199, U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+}

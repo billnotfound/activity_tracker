@@ -88,6 +88,7 @@ builder.Services.AddSingleton<TagService>();
 builder.Services.AddSingleton<TitleNormalizer>();
 builder.Services.AddSingleton<ProcessNameCache>();
 builder.Services.AddSingleton<IconService>();
+builder.Services.AddSingleton<AppUpdateService>();
 builder.Services.AddSingleton<DatabaseKeyProvider>();
 builder.Services.AddSingleton<SqliteKeyInterceptor>();
 var unlockService = new DatabaseUnlockService();

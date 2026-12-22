@@ -7,13 +7,12 @@ import router from './router.js'
 import './styles/index.scss'
 import { useTheme } from './composables/useTheme.js'
 
-export async function mountApp({ apiBase, PrimeVue, initI18n, loadActivityDay }) {
-  await initI18n()
-  await loadActivityDay()
-
-  // Apply theme BEFORE mounting so the first paint already has correct colors
+export async function mountApp({ apiBase, PrimeVue, initI18n }) {
+  // Apply theme & bundled i18n synchronously before mounting — never block
+  // first paint on network requests.
   const { applyTheme } = useTheme()
   applyTheme()
+  await initI18n()
 
   const app = createApp(App)
 

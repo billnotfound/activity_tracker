@@ -5,7 +5,7 @@
   padding: 12px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-100);
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color);
   margin-bottom: 16px;
   line-height: 1.55;
@@ -82,7 +82,7 @@ html[data-ui-style='md3'] .p-button.p-button {
 }
 
 html[data-ui-style='md3'] .p-button.p-button-secondary {
-  --button-bg: var(--secondary-container);
+  --button-bg: var(--container-secondary-bg);
   --button-border: transparent;
   --button-ink: var(--on-secondary-container);
 }
@@ -93,7 +93,7 @@ html[data-ui-style='md3'] .p-button.p-button-secondary {
 }
 
 html[data-ui-style='md3'] .p-button.p-button-secondary:not(:disabled):hover {
-  background: color-mix(in oklab, var(--secondary-container) 90%, var(--text-color));
+  background: color-mix(in oklab, var(--container-secondary-bg) 90%, var(--text-color));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
@@ -154,7 +154,7 @@ textarea:focus-visible {
   padding: 8px 12px !important;
   min-height: 38px;
   color: var(--settings-input-text);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   border: 1px solid var(--control-border) !important;
   border-bottom-color: var(--control-border-bottom) !important;
   border-radius: var(--radius-control) !important;
@@ -376,9 +376,9 @@ html[data-ui-style='fluent'] {
   }
 }
 
-// WinUI 深色语义色
+// WinUI 深色语义色（修正深绿背景 #1E3323 替代偏黄橄榄色）
 html[data-ui-style='fluent'].dark-mode {
-  --infobar-success-bg: #393D1B;
+  --infobar-success-bg: #1E3323;
   --infobar-success-icon: #6CCB5F;
   --infobar-warning-bg: #433519;
   --infobar-warning-icon: #FCE100;
@@ -396,6 +396,8 @@ html[data-ui-style='fluent'].dark-mode {
   border-radius: var(--chart-tooltip-radius) !important;
   box-shadow: var(--flyout-shadow) !important;
   padding: 10px 14px !important;
+  background-color: var(--flyout-bg) !important;
+  backdrop-filter: var(--flyout-blur, blur(14px)) !important;
 
   // ECharts 首次悬停前会把空 tooltip 容器直接挂载到 body 末尾且无定位样式，空节点时隐藏避免出现空白阴影条
   &:empty {
@@ -404,7 +406,8 @@ html[data-ui-style='fluent'].dark-mode {
 }
 
 html[data-ui-style='fluent'] .wta-chart-tooltip {
-  backdrop-filter: blur(20px) saturate(160%);
+  background-image: var(--card-acrylic-noise, none);
+  background-size: 128px 128px;
 }
 
 .close-btn {

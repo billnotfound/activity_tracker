@@ -193,10 +193,10 @@ onBeforeUnmount(() => { revision++; controller?.abort(); clearTimeout(reloadTime
 </script>
 <style scoped>
 .usage-dialog-backdrop { position:fixed; inset:0; z-index:2200; background:#0006; display:grid; place-items:center; padding:20px; }
-.usage-dialog { width:min(620px,100%); max-height:calc(100dvh - 40px); overflow:auto; border:3px solid var(--text-color); background:var(--surface-card); color:var(--text-color); box-shadow:7px 7px 0 var(--primary-color); padding:24px; }
+.usage-dialog { width:min(620px,100%); max-height:calc(100dvh - 40px); overflow:auto; border:3px solid var(--text-color); background:var(--flyout-bg); backdrop-filter:var(--flyout-blur); color:var(--text-color); box-shadow:7px 7px 0 var(--primary-color); padding:24px; }
 header { display:grid; grid-template-columns:80px minmax(0,1fr) 36px; align-items:center; gap:16px; margin-bottom:18px; }
 h2 { font-size:1.5rem; overflow-wrap:anywhere; margin:4px 0; } h3 { margin-bottom:12px; font-size:1rem; }
-.usage-app-icon { width:80px; height:80px; display:grid; place-items:center; background:var(--surface-100); border:2px solid var(--border-color); font-size:2.5rem; font-weight:700; }
+.usage-app-icon { width:80px; height:80px; display:grid; place-items:center; background:var(--surface-panel-bg); border:2px solid var(--border-color); font-size:2.5rem; font-weight:700; }
 .usage-app-icon img { width:64px; height:64px; object-fit:contain; }
 .usage-exe, small, .usage-help { color:var(--text-color-secondary); font-size:.8rem; overflow-wrap:anywhere; line-height:1.6; }
 .usage-help { margin:12px 0; }
@@ -208,11 +208,11 @@ h2 { font-size:1.5rem; overflow-wrap:anywhere; margin:4px 0; } h3 { margin-botto
 .usage-matching-titles li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--surface-200); font-size: .85rem; }
 .usage-matching-titles li span { overflow-wrap: anywhere; }
 .usage-totals { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
-.usage-totals article { border-top:4px solid var(--primary-color); padding:14px; background:var(--surface-100); display:grid; gap:8px; }
+.usage-totals article { border-top:4px solid var(--primary-color); padding:14px; background:var(--surface-panel-bg); display:grid; gap:8px; }
 .usage-totals article + article { border-color:var(--secondary-color); }
 strong { font-size:1.7rem; font-variant-numeric:tabular-nums; }
 .usage-field { display:grid; gap:6px; font-size:.85rem; }
-input, select { width:100%; min-width:0; padding:8px; border:2px solid var(--surface-300); background:var(--surface-card); color:var(--text-color); font:inherit; }
+input, select { width:100%; min-width:0; padding:8px; border:2px solid var(--surface-300); background:var(--input-surface-bg); color:var(--text-color); font:inherit; }
 .usage-range-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
 .usage-custom-total { display:flex; justify-content:space-between; align-items:center; margin-top:18px; padding:14px 0; border-block:2px solid var(--surface-200); }
 .usage-invalid { color:var(--danger-color); }

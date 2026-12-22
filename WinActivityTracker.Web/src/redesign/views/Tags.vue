@@ -193,187 +193,184 @@
 
               <div class="collapsible-body" :class="{ collapsed: isTagGroupCollapsed(group.key) }" :aria-hidden="isTagGroupCollapsed(group.key)" :inert="isTagGroupCollapsed(group.key)">
                 <div class="collapsible-inner">
-                  <DataTable
-                    :value="group.rows"
-                    dataKey="_uid"
-                    class="memphis-datatable group-datatable"
-                    stripedRows
-                    :rowClass="rowClass"
-                  >
-                    <Column field="tag" :header="t('tags.column.tag')" style="min-width: 120px">
-                      <template #body="{ data }">
-                        <input
-                          v-model="data.tag"
-                          :data-rule-uid="data._uid"
-                          class="memphis-input compact"
-                          :placeholder="t('tags.placeholder.tag')"
-                          @focus="pinTagRow(data)"
-                          @input="markDirty(data)"
-                          @blur="syncGroupTag(data)"
-                        />
-                      </template>
-                    </Column>
-                    <Column field="process" :header="t('tags.column.process')" style="min-width: 150px">
-                      <template #body="{ data }">
-                        <input
-                          v-model="data.process"
-                          class="memphis-input compact mono"
-                          :placeholder="t('tags.placeholder.any')"
-                          @focus="pinTagRow(data)"
-                          @input="markDirty(data)"
-                        />
-                      </template>
-                    </Column>
-                    <Column field="titlePattern" :header="t('tags.column.titlePattern')" style="min-width: 180px">
-                      <template #body="{ data }">
-                        <input
-                          v-model="data.titlePattern"
-                          class="memphis-input compact mono"
-                          :placeholder="t('tags.placeholder.any')"
-                          @focus="pinTagRow(data)"
-                          @input="markDirty(data)"
-                        />
-                      </template>
-                    </Column>
-                    <Column field="weight" :header="t('tags.column.weight')" style="width: 100px">
-                      <template #body="{ data }">
-                        <input
-                          v-model.number="data.weight"
-                          type="number"
-                          class="memphis-input compact mono"
-                          @focus="pinTagRow(data)"
-                          @input="markDirty(data)"
-                        />
-                      </template>
-                    </Column>
-                    <Column field="mode" :header="t('tags.column.mode')" style="width: 170px">
-                      <template #body="{ data }">
-                        <span class="table-mode-toggle" role="group">
-                          <button
-                            v-for="m in modes"
-                            :key="m.v"
-                            type="button"
-                            :class="{ active: data.mode === m.v }"
-                            :aria-pressed="data.mode === m.v"
-                            @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
-                          >
-                            {{ m.label }}
-                          </button>
-                        </span>
-                      </template>
-                    </Column>
-                    <Column style="width: 60px">
-                      <template #body="{ data }">
-                        <button
-                          type="button"
-                          class="icon-btn danger"
-                          @click="removeRule(data)"
-                          :title="t('common.delete')"
-                          :aria-label="t('common.delete')"
-                        >
-                          <Trash2 :size="18" />
-                        </button>
-                      </template>
-                    </Column>
-                  </DataTable>
+                  <div class="rules-table-wrap group-table-wrap">
+                    <table class="rules-table">
+                      <thead>
+                        <tr>
+                          <th style="min-width: 120px">{{ t('tags.column.tag') }}</th>
+                          <th style="min-width: 150px">{{ t('tags.column.process') }}</th>
+                          <th style="min-width: 180px">{{ t('tags.column.titlePattern') }}</th>
+                          <th style="width: 100px">{{ t('tags.column.weight') }}</th>
+                          <th style="width: 170px">{{ t('tags.column.mode') }}</th>
+                          <th style="width: 60px"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="data in group.rows" :key="data._uid" :class="rowClass(data)">
+                          <td>
+                            <input
+                              v-model="data.tag"
+                              :data-rule-uid="data._uid"
+                              class="memphis-input compact"
+                              :placeholder="t('tags.placeholder.tag')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                              @blur="syncGroupTag(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model="data.process"
+                              class="memphis-input compact mono"
+                              :placeholder="t('tags.placeholder.any')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model="data.titlePattern"
+                              class="memphis-input compact mono"
+                              :placeholder="t('tags.placeholder.any')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model.number="data.weight"
+                              type="number"
+                              class="memphis-input compact mono"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <span class="table-mode-toggle" role="group">
+                              <button
+                                v-for="m in modes"
+                                :key="m.v"
+                                type="button"
+                                :class="{ active: data.mode === m.v }"
+                                :aria-pressed="data.mode === m.v"
+                                @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
+                              >
+                                {{ m.label }}
+                              </button>
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              class="icon-btn danger"
+                              @click="removeRule(data)"
+                              :title="t('common.delete')"
+                              :aria-label="t('common.delete')"
+                            >
+                              <Trash2 :size="18" />
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </section>
           </div>
 
           <!-- Default flat rules table -->
-          <DataTable
-            v-else
-            :value="filteredRules"
-            dataKey="_uid"
-            class="memphis-datatable"
-            stripedRows
-            :rowClass="rowClass"
-          >
-            <Column field="tag" :header="t('tags.column.tag')" style="min-width: 120px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.tag"
-                  :data-rule-uid="data._uid"
-                  class="memphis-input compact"
-                  :placeholder="t('tags.placeholder.tag')"
-                  @focus="pinTagRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="process" :header="t('tags.column.process')" style="min-width: 150px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.process"
-                  class="memphis-input compact mono"
-                  :placeholder="t('tags.placeholder.any')"
-                  @focus="pinTagRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="titlePattern" :header="t('tags.column.titlePattern')" style="min-width: 180px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.titlePattern"
-                  class="memphis-input compact mono"
-                  :placeholder="t('tags.placeholder.any')"
-                  @focus="pinTagRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="weight" :header="t('tags.column.weight')" style="width: 100px">
-              <template #body="{ data }">
-                <input
-                  v-model.number="data.weight"
-                  type="number"
-                  class="memphis-input compact mono"
-                  @focus="pinTagRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="mode" :header="t('tags.column.mode')" style="width: 170px">
-              <template #body="{ data }">
-                <span class="table-mode-toggle" role="group">
-                  <button
-                    v-for="m in modes"
-                    :key="m.v"
-                    type="button"
-                    :class="{ active: data.mode === m.v }"
-                    :aria-pressed="data.mode === m.v"
-                    @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
-                  >
-                    {{ m.label }}
-                  </button>
-                </span>
-              </template>
-            </Column>
-            <Column style="width: 60px">
-              <template #body="{ data }">
-                <button
-                  type="button"
-                  class="icon-btn danger"
-                  @click="removeRule(data)"
-                  :title="t('common.delete')"
-                  :aria-label="t('common.delete')"
-                >
-                  <Trash2 :size="18" />
-                </button>
-              </template>
-            </Column>
-            <template #empty>
-              <div class="empty-state">
-                <p>{{ rules.length ? t('tags.filter.noMatch') : t('tags.noRules') }}</p>
-                <button v-if="rules.length && hasTagFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTagFilters">
-                  <RotateCcw :size="14" aria-hidden="true" />
-                  <span>{{ t('tags.filter.clear') }}</span>
-                </button>
-              </div>
-            </template>
-          </DataTable>
+          <div v-else class="rules-table-wrap">
+            <table class="rules-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 120px">{{ t('tags.column.tag') }}</th>
+                  <th style="min-width: 150px">{{ t('tags.column.process') }}</th>
+                  <th style="min-width: 180px">{{ t('tags.column.titlePattern') }}</th>
+                  <th style="width: 100px">{{ t('tags.column.weight') }}</th>
+                  <th style="width: 170px">{{ t('tags.column.mode') }}</th>
+                  <th style="width: 60px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!filteredRules.length">
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <p>{{ rules.length ? t('tags.filter.noMatch') : t('tags.noRules') }}</p>
+                      <button v-if="rules.length && hasTagFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTagFilters">
+                        <RotateCcw :size="14" aria-hidden="true" />
+                        <span>{{ t('tags.filter.clear') }}</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-for="data in filteredRules" :key="data._uid" :class="rowClass(data)">
+                  <td>
+                    <input
+                      v-model="data.tag"
+                      :data-rule-uid="data._uid"
+                      class="memphis-input compact"
+                      :placeholder="t('tags.placeholder.tag')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.process"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titlePattern"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model.number="data.weight"
+                      type="number"
+                      class="memphis-input compact mono"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <span class="table-mode-toggle" role="group">
+                      <button
+                        v-for="m in modes"
+                        :key="m.v"
+                        type="button"
+                        :class="{ active: data.mode === m.v }"
+                        :aria-pressed="data.mode === m.v"
+                        @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
+                      >
+                        {{ m.label }}
+                      </button>
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      @click="removeRule(data)"
+                      :title="t('common.delete')"
+                      :aria-label="t('common.delete')"
+                    >
+                      <Trash2 :size="18" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </MemphisCard>
@@ -509,96 +506,96 @@
             </button>
           </div>
 
-          <DataTable
-            :value="filteredTitleRules"
-            dataKey="_uid"
-            class="memphis-datatable"
-            stripedRows
-            :rowClass="titleRowClass"
-          >
-            <Column field="process" :header="t('tags.titleRule.column.process')" style="min-width: 140px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.process"
-                  :data-title-rule-uid="data._uid"
-                  class="memphis-input compact mono"
-                  :placeholder="t('tags.titleRule.placeholder.process')"
-                  @focus="pinTitleRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="title" :header="t('tags.titleRule.column.fixedTitle')" style="min-width: 180px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.title"
-                  class="memphis-input compact"
-                  :placeholder="t('tags.placeholder.any')"
-                  @focus="pinTitleRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="titleRegex" :header="t('tags.titleRule.column.regex')" style="min-width: 180px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.titleRegex"
-                  class="memphis-input compact mono"
-                  :placeholder="t('tags.placeholder.any')"
-                  @focus="pinTitleRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="titleReplacement" :header="t('tags.titleRule.column.replacement')" style="min-width: 140px">
-              <template #body="{ data }">
-                <input
-                  v-model="data.titleReplacement"
-                  class="memphis-input compact mono"
-                  :placeholder="t('tags.placeholder.any')"
-                  @focus="pinTitleRow(data)"
-                  @input="markDirty(data)"
-                />
-              </template>
-            </Column>
-            <Column field="applyOnWrite" :header="t('tags.titleRule.column.applyOnWrite')" style="width: 110px">
-              <template #body="{ data }">
-                <button
-                  type="button"
-                  class="icon-toggle"
-                  :class="{ on: data.applyOnWrite }"
-                  @click="pinTitleRow(data); data.applyOnWrite = !data.applyOnWrite; markDirty(data)"
-                  :title="data.applyOnWrite ? t('common.enabled') : t('common.disabled')"
-                  :aria-pressed="data.applyOnWrite"
-                >
-                  <Check v-if="data.applyOnWrite" :size="18" />
-                  <X v-else :size="18" />
-                </button>
-              </template>
-            </Column>
-            <Column style="width: 60px">
-              <template #body="{ data }">
-                <button
-                  type="button"
-                  class="icon-btn danger"
-                  @click="removeTitleRule(data)"
-                  :title="t('common.delete')"
-                  :aria-label="t('common.delete')"
-                >
-                  <Trash2 :size="18" />
-                </button>
-              </template>
-            </Column>
-            <template #empty>
-              <div class="empty-state">
-                <p>{{ titleRules.length ? t('tags.filter.noMatch') : t('tags.titleRule.noRules') }}</p>
-                <button v-if="titleRules.length && hasTitleFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTitleFilters">
-                  <RotateCcw :size="14" aria-hidden="true" />
-                  <span>{{ t('tags.filter.clear') }}</span>
-                </button>
-              </div>
-            </template>
-          </DataTable>
+          <div class="rules-table-wrap">
+            <table class="rules-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 140px">{{ t('tags.titleRule.column.process') }}</th>
+                  <th style="min-width: 180px">{{ t('tags.titleRule.column.fixedTitle') }}</th>
+                  <th style="min-width: 180px">{{ t('tags.titleRule.column.regex') }}</th>
+                  <th style="min-width: 140px">{{ t('tags.titleRule.column.replacement') }}</th>
+                  <th style="width: 110px">{{ t('tags.titleRule.column.applyOnWrite') }}</th>
+                  <th style="width: 60px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!filteredTitleRules.length">
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <p>{{ titleRules.length ? t('tags.filter.noMatch') : t('tags.titleRule.noRules') }}</p>
+                      <button v-if="titleRules.length && hasTitleFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTitleFilters">
+                        <RotateCcw :size="14" aria-hidden="true" />
+                        <span>{{ t('tags.filter.clear') }}</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-for="data in filteredTitleRules" :key="data._uid" :class="titleRowClass(data)">
+                  <td>
+                    <input
+                      v-model="data.process"
+                      :data-title-rule-uid="data._uid"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.titleRule.placeholder.process')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.title"
+                      class="memphis-input compact"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titleRegex"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titleReplacement"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="icon-toggle"
+                      :class="{ on: data.applyOnWrite }"
+                      @click="pinTitleRow(data); data.applyOnWrite = !data.applyOnWrite; markDirty(data)"
+                      :title="data.applyOnWrite ? t('common.enabled') : t('common.disabled')"
+                      :aria-pressed="data.applyOnWrite"
+                    >
+                      <Check v-if="data.applyOnWrite" :size="18" />
+                      <X v-else :size="18" />
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      @click="removeTitleRule(data)"
+                      :title="t('common.delete')"
+                      :aria-label="t('common.delete')"
+                    >
+                      <Trash2 :size="18" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </MemphisCard>
@@ -611,11 +608,12 @@ import { useI18n } from '../../i18n/index.js'
 import { configWriteHeaders } from '../../utils/configVersion.js'
 import MemphisCard from '../../components/MemphisCard.vue'
 import UiSelect from '../components/UiSelect.vue'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
 import { Plus, Save, Trash2, History, Check, X, ChevronDown, Search, Layers, RotateCcw } from '@lucide/vue'
 
-defineProps({ embedded: { type: Boolean, default: false } })
+const props = defineProps({
+  embedded: { type: Boolean, default: false },
+  active: { type: Boolean, default: true },
+})
 
 const apiBase = inject('apiBase')
 const { t } = useI18n()
@@ -903,13 +901,15 @@ let loadGeneration = 0
 let loadController = null
 
 async function pollRules(generation) {
+  if (!props.active) return
   await loadRules()
-  if (generation !== pollingGeneration || document.hidden) return
+  if (generation !== pollingGeneration || document.hidden || !props.active) return
   timer = setTimeout(() => pollRules(generation), 2000)
 }
 
 function startPolling() {
   stopPolling()
+  if (!props.active || document.hidden) return
   const generation = ++pollingGeneration
   pollRules(generation)
 }
@@ -925,12 +925,17 @@ function stopPolling() {
 }
 
 function handleVisibility() {
-  if (document.hidden) stopPolling()
+  if (document.hidden || !props.active) stopPolling()
   else startPolling()
 }
 
+watch(() => props.active, (active) => {
+  if (active) startPolling()
+  else stopPolling()
+})
+
 onMounted(() => {
-  startPolling()
+  if (props.active) startPolling()
   document.addEventListener('visibilitychange', handleVisibility)
 })
 
@@ -1287,7 +1292,7 @@ async function normalizeDb() {
   align-items: center;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-size: 0.76rem;
   font-weight: 600;
@@ -1337,7 +1342,7 @@ async function normalizeDb() {
   margin-bottom: 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: color-mix(in oklab, var(--surface-100) 72%, var(--surface-card));
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
 }
 
 .filter-search-box {
@@ -1394,7 +1399,7 @@ async function normalizeDb() {
   min-height: 34px;
   border-radius: var(--radius-button);
   border: 1px solid var(--control-border);
-  background: var(--surface-card);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
 
   button {
     min-height: 28px;
@@ -1414,7 +1419,7 @@ async function normalizeDb() {
     }
 
     &.active {
-      background: var(--primary-container);
+      background: var(--container-primary-bg);
       color: var(--on-primary-container);
       font-weight: 600;
     }
@@ -1430,7 +1435,7 @@ async function normalizeDb() {
   padding: 0 11px;
   border-radius: var(--radius-button);
   border: 1px solid var(--control-border);
-  background: var(--surface-card);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color-secondary);
   font-size: 0.8rem;
   font-weight: 500;
@@ -1448,7 +1453,7 @@ async function normalizeDb() {
 
 .filter-toggle-btn.active {
   border-color: color-mix(in oklab, var(--primary-color) 45%, var(--control-border));
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-weight: 600;
 }
@@ -1458,7 +1463,7 @@ async function normalizeDb() {
   border-color: color-mix(in oklab, var(--primary-color) 35%, var(--control-border));
 
   &:hover {
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
   }
 }
@@ -1475,7 +1480,7 @@ async function normalizeDb() {
 .tag-group-section {
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-card);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
   overflow: hidden;
 }
 
@@ -1485,7 +1490,7 @@ async function normalizeDb() {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px 6px 8px;
-  background: color-mix(in oklab, var(--surface-100) 75%, var(--surface-card));
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
   border-bottom: 1px solid var(--card-border-color);
   transition: border-color var(--motion-fast) var(--motion-standard);
 
@@ -1544,7 +1549,7 @@ async function normalizeDb() {
   height: 28px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-button);
-  background: var(--surface-card);
+  background: var(--control-bg);
   color: var(--text-color-secondary);
   display: grid;
   place-items: center;
@@ -1555,7 +1560,65 @@ async function normalizeDb() {
   &:hover {
     color: var(--primary-color);
     border-color: color-mix(in oklab, var(--primary-color) 45%, var(--control-border));
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
+  }
+}
+
+.rules-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+
+  &.group-table-wrap {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead th {
+    background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+    color: var(--text-color-secondary);
+    border: 0;
+    border-bottom: 1px solid var(--card-border-color);
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 11px 14px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border: 0;
+    background: transparent;
+    transition: background-color var(--motion-fast) var(--motion-standard);
+
+    &:hover {
+      background: var(--state-hover);
+    }
+
+    &.unsaved-row {
+      background: color-mix(in oklab, var(--warning-color) 9%, transparent);
+      box-shadow: inset 3px 0 0 var(--warning-color);
+    }
+
+    td {
+      color: var(--text-color);
+      padding: 10px 14px;
+      border: 0;
+      border-bottom: 1px solid color-mix(in oklab, var(--card-border-color) 72%, transparent);
+      vertical-align: middle;
+    }
+
+    &:last-child td {
+      border-bottom: 0;
+    }
   }
 }
 
@@ -1565,7 +1628,7 @@ async function normalizeDb() {
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color);
   font-weight: 400;
   transition: border-color var(--motion-fast) var(--motion-standard);
@@ -1592,7 +1655,7 @@ async function normalizeDb() {
   min-height: 34px;
   border-radius: var(--radius-button);
   border: 1px solid var(--control-border);
-  background: var(--surface-100);
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
 
   button {
     border: 0;
@@ -1606,7 +1669,7 @@ async function normalizeDb() {
   }
 
   button.active {
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
     font-weight: 600;
   }

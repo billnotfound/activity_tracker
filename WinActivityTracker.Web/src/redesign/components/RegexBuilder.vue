@@ -195,7 +195,7 @@ emitRegex()
   gap: 3px;
   border-radius: var(--radius-button);
   border: 1px solid var(--control-border);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 }
 
 .mode-button {
@@ -214,7 +214,7 @@ emitRegex()
   transition: background-color var(--motion-fast) var(--motion-standard), color var(--motion-fast) var(--motion-standard);
 
   &:hover:not(.active) { background: var(--state-hover); color: var(--text-color); }
-  &.active { background: var(--primary-container); color: var(--on-primary-container); font-weight: 600; }
+  &.active { background: var(--container-primary-bg); color: var(--on-primary-container); font-weight: 600; }
 }
 
 .match-step {
@@ -228,7 +228,7 @@ emitRegex()
   width: 30px;
   height: 30px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   display: grid;
   place-items: center;
@@ -251,7 +251,7 @@ emitRegex()
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--text-color);
   font: inherit;
 
@@ -294,7 +294,7 @@ emitRegex()
   &:hover { border-color: var(--secondary-color); color: var(--secondary-color); background: var(--control-bg-hover); }
 }
 
-.exclude-step .step-number { background: var(--secondary-container); color: var(--on-secondary-container); }
+.exclude-step .step-number { background: var(--container-secondary-bg); color: var(--on-secondary-container); }
 .icon-morph-enter-active, .icon-morph-leave-active { transition: opacity 130ms ease, transform 180ms var(--motion-decel); }
 .icon-morph-enter-from { opacity: 0; transform: rotate(-90deg) scale(0.55); }
 .icon-morph-leave-to { opacity: 0; transform: rotate(90deg) scale(0.55); }
@@ -314,7 +314,7 @@ emitRegex()
   border-radius: var(--radius-sm);
   border: 1px solid var(--card-border-color);
   border-inline-start: 3px solid var(--accent-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   padding: 10px 12px;
   display: grid;
   gap: 5px;

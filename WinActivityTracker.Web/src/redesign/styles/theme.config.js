@@ -219,6 +219,29 @@ export const LEGACY_THEME_MAP = {
 export const DEFAULT_LIGHT_THEME = 'fluent-azure'
 export const DEFAULT_DARK_THEME = 'fluent-dark'
 
+// Per-design-system baseline defaults when no wallpaper dynamic color is active.
+export const STYLE_DEFAULT_THEMES = {
+  fluent: { light: 'fluent-azure', dark: 'fluent-dark' },
+  md3: { light: 'md3-violet', dark: 'md3-dark' },
+}
+
+// Clear semantic i18n keys for preset labels & descriptions.
+export const THEME_I18N_KEYS = {
+  'wallpaper-light': 'settings.appearance.preset.wallpaper',
+  'wallpaper-dark': 'settings.appearance.preset.wallpaper',
+  'fluent-azure': 'settings.appearance.preset.fluentAzure',
+  'md3-violet': 'settings.appearance.preset.md3Violet',
+  'sage-mist': 'settings.appearance.preset.sageMist',
+  'amber-clay': 'settings.appearance.preset.amberClay',
+  'rose-quartz': 'settings.appearance.preset.roseQuartz',
+  'isekaijoucho': 'settings.appearance.preset.isekaijoucho',
+  'fluent-dark': 'settings.appearance.preset.fluentDark',
+  'md3-dark': 'settings.appearance.preset.md3Dark',
+  'github-dark': 'settings.appearance.preset.githubDark',
+  'emerald-dark': 'settings.appearance.preset.emeraldDark',
+  'kaf-dark': 'settings.appearance.preset.kafDark',
+}
+
 // Semantic status colors tuned for readability in both light and dark modes
 export const STATUS_COLORS = {
   light: {

@@ -297,7 +297,8 @@ onUnmounted(() => {
     font-size: 0.7rem;
     font-weight: 700;
     color: var(--primary-ink);
-    background: var(--surface-card);
+    background: var(--flyout-bg, var(--surface-card-control-bg));
+    backdrop-filter: var(--flyout-blur, none);
     border: 2px solid var(--text-color);
     box-shadow: 3px 3px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
     white-space: nowrap;

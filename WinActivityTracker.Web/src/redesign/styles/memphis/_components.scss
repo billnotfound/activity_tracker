@@ -4,6 +4,7 @@
 
 .memphis-card {
   background-color: var(--card-bg);
+  backdrop-filter: var(--card-blur);
   border: var(--card-border-width) solid var(--card-border-color);
   border-radius: var(--radius-card);
   padding: var(--card-padding);
@@ -31,7 +32,6 @@
 html[data-ui-style='fluent'] .memphis-card {
   background-image: var(--card-acrylic-noise, none);
   background-size: 128px 128px;
-  backdrop-filter: var(--card-blur);
 
   &:hover {
     border-color: color-mix(in oklab, var(--text-color) 14%, var(--card-border-color));
@@ -92,7 +92,7 @@ html[data-ui-style='md3'] .memphis-card {
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid color-mix(in oklab, var(--primary-color) 28%, transparent);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-weight: 500;
   font-size: 0.82rem;
@@ -103,7 +103,7 @@ html[data-ui-style='md3'] .memphis-card {
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   padding: 8px 12px;
   font-size: 0.92rem;
   color: var(--text-color);

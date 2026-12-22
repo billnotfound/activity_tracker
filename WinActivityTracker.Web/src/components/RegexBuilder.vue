@@ -197,7 +197,7 @@ emitRegex()
 .mode-button {
   min-height: 40px;
   border: 0;
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   color: var(--text-color-secondary);
   display: inline-flex;
   align-items: center;
@@ -225,7 +225,7 @@ emitRegex()
   color: var(--primary-ink);
   display: grid;
   place-items: center;
-  font: 700 0.85rem 'Ubuntu Mono', monospace;
+  font: 700 0.85rem var(--ui-font-mono);
   margin-bottom: 4px;
 }
 
@@ -242,7 +242,7 @@ emitRegex()
   min-height: 40px;
   padding: 8px 10px;
   border: 2px solid var(--surface-200);
-  background: var(--surface-card);
+  background: var(--input-surface-bg);
   color: var(--text-color);
 
   &:focus { outline: none; border-color: var(--primary-color); }
@@ -279,7 +279,7 @@ emitRegex()
 
 .regex-preview {
   border-left: 4px solid var(--accent-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   padding: 9px 11px;
   display: grid;
   gap: 5px;

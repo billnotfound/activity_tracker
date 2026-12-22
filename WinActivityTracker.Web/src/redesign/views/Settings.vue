@@ -3,12 +3,16 @@
 -->
 <template>
   <div class="settings-page" :data-page-ready="initialRenderReady">
-    <h2 class="page-title">{{ t('settings.pageTitle') }}</h2>
-
-    <!-- Connection status -->
-    <div class="status-banner mb-3" :class="statusClass">
+    <div class="page-head">
+      <h2 class="page-title">{{ t('settings.pageTitle') }}</h2>
+      <span class="status-chip" :class="statusClass" role="status">
+        <LoaderCircle v-if="saving" :size="14" class="spin" aria-hidden="true" />
+        <span v-else class="status-dot" aria-hidden="true"></span>
+        {{ statusText }}
+      </span>
+    </div>
+    <div v-if="statusClass !== 'success'" class="status-banner mb-3" :class="statusClass">
       {{ statusText }}
-      <span v-if="saving" class="spinner">⏳</span>
     </div>
 
     <UiNotice v-if="feedback" :tone="feedbackTone">{{ feedback }}</UiNotice>
@@ -17,18 +21,26 @@
       <Tabs v-model:value="activeTab" class="memphis-tabs">
       <TabList>
         <div
+          class="settings-tab-hover-frame"
+          :class="{ visible: settingsTabHovered && !settingsTabHoveredIsActive }"
+          :style="settingsTabHoverStyle"
+          aria-hidden="true"
+          role="presentation"
+        ></div>
+        <div
           ref="settingsTabFrameEl"
           class="settings-tab-frame"
+          :class="{ attracted: settingsTabHoveredIsActive }"
           :style="settingsTabFrameStyle"
           aria-hidden="true"
           role="presentation"
         ></div>
-        <Tab value="appearance">{{ t('settings.tab.appearance') }}</Tab>
-        <Tab value="tracking">{{ t('settings.tab.tracking') }}</Tab>
-        <Tab value="tags">{{ t('settings.tab.tags') }}</Tab>
-        <Tab value="time">{{ t('settings.tab.time') }}</Tab>
-        <Tab value="database">{{ t('settings.tab.database') }}</Tab>
-        <Tab value="licenses">{{ t('settings.tab.licenses') }}</Tab>
+        <Tab value="appearance"><span class="tab-label" :data-label="t('settings.tab.appearance')">{{ t('settings.tab.appearance') }}</span></Tab>
+        <Tab value="tracking"><span class="tab-label" :data-label="t('settings.tab.tracking')">{{ t('settings.tab.tracking') }}</span></Tab>
+        <Tab value="tags"><span class="tab-label" :data-label="t('settings.tab.tags')">{{ t('settings.tab.tags') }}</span></Tab>
+        <Tab value="time"><span class="tab-label" :data-label="t('settings.tab.time')">{{ t('settings.tab.time') }}</span></Tab>
+        <Tab value="database"><span class="tab-label" :data-label="t('settings.tab.database')">{{ t('settings.tab.database') }}</span></Tab>
+        <Tab value="licenses"><span class="tab-label" :data-label="t('settings.tab.licenses')">{{ t('settings.tab.licenses') }}</span></Tab>
       </TabList>
       <TabPanels>
       <!-- Appearance Tab -->
@@ -44,32 +56,11 @@
               class="style-select"
               @update:model-value="onUiStyleChange"
             />
-
-            <Transition name="custom-expand">
-              <div v-if="uiStyle === 'fluent'" class="opacity-control">
-                <span class="opacity-label-group">
-                  <label for="fluent-opacity-slider">{{ t('settings.appearance.fluentOpacity') }}</label>
-                  <SettingHelp :text="t('settings.appearance.fluentOpacityHelp')" />
-                </span>
-                <input
-                  id="fluent-opacity-slider"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  :value="sliderOpacity"
-                  :aria-valuetext="`${Math.round(sliderOpacity)}%`"
-                  :style="{ '--control-value': sliderOpacity, '--attr-min': 0, '--attr-max': 100 }"
-                  class="fluent-slider"
-                  @pointerdown="startOpacityDrag"
-                  @input="onOpacityInput"
-                  @change="onOpacityChange"
-                  @keydown="onOpacityKeydown"
-                />
-                <span class="opacity-value">{{ Math.round(sliderOpacity) }}%</span>
-              </div>
-            </Transition>
           </div>
+
+          <div class="divider"></div>
+
+          <WallpaperSettingsSection :is-dark="isDark" />
 
           <div class="divider"></div>
 
@@ -92,9 +83,8 @@
               :aria-label="t('settings.appearance.theme')"
               :trigger-sublabel="currentModeSubLabel"
               size="lg"
-              block
               class="theme-mode-select"
-              @update:model-value="theme.setColorMode"
+              @change="onColorModeChange"
             >
               <template #leading>
                 <span class="theme-icon-stage">
@@ -107,25 +97,9 @@
                 </span>
               </template>
             </UiSelect>
-
-            <div class="theme-auto-control">
-              <button
-                data-testid="theme-schedule-toggle"
-                type="button"
-                class="icon-toggle"
-                :class="{ on: isScheduled }"
-                @click="toggleSchedule"
-                :aria-pressed="isScheduled"
-                :title="isScheduled ? t('common.enabled') : t('common.disabled')"
-              >
-                <Check v-if="isScheduled" :size="18" />
-                <X v-else :size="18" />
-              </button>
-              <div class="theme-auto-text">
-                <span class="theme-auto-title">{{ t('settings.appearance.schedule.title') }}</span>
-                <span class="theme-auto-help">{{ t('settings.appearance.schedule.help') }}</span>
-              </div>
-            </div>
+            <p v-if="uiStyle === 'md3' && !hasWallpaper" class="md3-wallpaper-hint">
+              {{ t('settings.appearance.md3NoWallpaperHint') }}
+            </p>
           </div>
 
           <Transition name="custom-expand">
@@ -168,6 +142,37 @@
             </div>
           </Transition>
 
+          <div class="semantic-palette-strip" :aria-label="t('settings.appearance.semantic.aria')">
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.primary }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3Primary') : t('settings.appearance.semantic.primary') }}</strong>
+                <small>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3PrimaryRole') : t('settings.appearance.semantic.primaryRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.secondary }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3Secondary') : t('settings.appearance.semantic.secondary') }}</strong>
+                <small>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3SecondaryRole') : t('settings.appearance.semantic.secondaryRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.accent }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3Tertiary') : t('settings.appearance.semantic.accent') }}</strong>
+                <small>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3TertiaryRole') : t('settings.appearance.semantic.accentRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" style="background-color: var(--surface-card)"></span>
+              <span class="semantic-role-text">
+                <strong>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3Surface') : t('settings.appearance.semantic.surface') }}</strong>
+                <small>{{ uiStyle === 'md3' ? t('settings.appearance.semantic.md3SurfaceRole') : t('settings.appearance.semantic.surfaceRole') }}</small>
+              </span>
+            </div>
+          </div>
+
           <div class="palette-controls">
             <div class="palette-controls-content">
               <div class="theme-groups">
@@ -180,16 +185,53 @@
                     >{{ t('settings.appearance.mode.activeNow') }}</span>
                   </span>
                   <div class="theme-group-body">
+                    <!-- AOSP Wallpaper & Style multi-orb dynamic color row (all styles when Wallpaper scheme active, or MD3 with wallpaper) -->
+                    <div
+                      v-if="wallpaperCandidatesForMode(mode).length && (isWallpaperModeSelected(mode) || uiStyle === 'md3')"
+                      class="aosp-wallpaper-row"
+                      :data-testid="`aosp-wallpaper-orbs-${mode}`"
+                    >
+                      <span class="aosp-row-title">{{ t('settings.appearance.aosp.wallpaperColors') }}</span>
+                      <div class="aosp-orb-list" role="radiogroup" :aria-label="t('settings.appearance.aosp.wallpaperColors')">
+                        <button
+                          v-for="(cand, idx) in wallpaperCandidatesForMode(mode)"
+                          :key="cand.id || idx"
+                          type="button"
+                          role="radio"
+                          class="aosp-orb-chip"
+                          :class="{ active: isWallpaperCandidateActive(mode, idx) }"
+                          :aria-checked="isWallpaperCandidateActive(mode, idx)"
+                          :title="`${t('settings.appearance.aosp.option', { n: idx + 1 })} · ${t(`settings.appearance.aosp.variant.${cand.variant || 'tonalSpot'}`)}`"
+                          @click="selectWallpaperCandidate(idx, mode)"
+                        >
+                          <ThemeOrb
+                            :colors="candidateOrbColors(cand, mode)"
+                            :selected="isWallpaperCandidateActive(mode, idx)"
+                            class="aosp-orb-svg"
+                          />
+                          <span class="aosp-orb-label">
+                            {{ cand.variant && cand.variant !== 'tonalSpot'
+                              ? t(`settings.appearance.aosp.variant.${cand.variant}`)
+                              : t('settings.appearance.aosp.option', { n: idx + 1 }) }}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
                     <div class="theme-selector">
                       <button
                         v-for="th in mode === 'light' ? lightThemes : darkThemes"
                         :key="th.id"
                         class="theme-option"
-                        :class="{ active: mode === 'light' ? lightTheme === th.id : darkTheme === th.id }"
+                        :class="{ active: mode === 'light' ? lightTheme === th.id : darkTheme === th.id, 'wallpaper-option': th.isWallpaperTheme }"
+                        :data-theme-id="th.id"
                         @click="selectTheme(th)"
                       >
-                        <ThemeOrb :colors="themePreviewColors(th)" />
-                        <span class="theme-name">{{ th.name }}</span>
+                        <ThemeOrb
+                          :colors="themePreviewColors(th)"
+                          :selected="mode === 'light' ? lightTheme === th.id : darkTheme === th.id"
+                        />
+                        <span class="theme-name">{{ themeLabel(th, t) }}</span>
                       </button>
                       <button
                         class="custom-palette-toggle"
@@ -368,7 +410,7 @@
       </TabPanel>
 
       <TabPanel value="tags">
-        <TagsView embedded />
+        <TagsView embedded :active="pageActive && activeTab === 'tags'" />
       </TabPanel>
 
       <TabPanel value="time">
@@ -519,8 +561,12 @@
         </MemphisCard>
       </TabPanel>
 
-      <!-- Third-Party Licenses Tab -->
+      <!-- Third-Party Licenses & About Tab -->
       <TabPanel value="licenses">
+        <MemphisCard class="mb-3">
+          <AppUpdateNotice variant="card" />
+        </MemphisCard>
+
         <MemphisCard>
           <h3 class="section-title">{{ t('licenses.pageTitle') }}</h3>
           <p class="license-intro">{{ t('licenses.description') }}</p>
@@ -574,6 +620,8 @@ import { useSettingsTheme } from '../composables/useSettingsTheme.js'
 import { useSettingsData } from '../../composables/useSettingsData.js'
 import { thirdPartyResources } from '../../data/thirdPartyResources.js'
 import MemphisCard from '../../components/MemphisCard.vue'
+import WallpaperSettingsSection from '../../components/WallpaperSettingsSection.vue'
+import AppUpdateNotice from '../../components/AppUpdateNotice.vue'
 import TagsView from './Tags.vue'
 import TimeAnomalyView from './TimeAnomaly.vue'
 import ThemeOrb from '../components/ThemeOrb.vue'
@@ -586,9 +634,10 @@ import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import InputNumber from 'primevue/inputnumber'
 import Button from 'primevue/button'
-import { ArrowRight, Clock, Grid, RefreshCw, Image, Trash2, X, Check, Plus, Sun, Moon, SunMoon } from '@lucide/vue'
+import { ArrowRight, Clock, Grid, LoaderCircle, RefreshCw, Image, Trash2, X, Check, Plus, Sun, Moon, SunMoon } from '@lucide/vue'
 
 const apiBase = inject('apiBase')
+const pageActive = inject('pageActive', ref(true))
 const { t, locale, setLocale } = useI18n()
 const theme = useTheme()
 function onUiStyleChange(value) {
@@ -597,6 +646,9 @@ function onUiStyleChange(value) {
     return
   }
   theme.setUiStyle(value)
+}
+function onColorModeChange(value, event) {
+  theme.setColorMode(value, event)
 }
 const {
   nightOwl, dayStartTime, effectiveDayStart, activityDayLoaded, activityDaySaving,
@@ -613,76 +665,15 @@ async function saveDayStart(event) {
 const route = useRoute()
 const router = useRouter()
 const {
-  uiStyle, colorMode, systemPrefersDark, fluentOpacity, isDark, isScheduled,
-  scheduleLightStart, scheduleDarkStart, lightTheme, darkTheme, pageTransition,
-  customColorKeys, visiblePaletteModes, openCustomPalettes, customDrafts, customSaved,
-  languages, lightThemes, darkThemes, selectTheme, themePreviewColors,
-  customDraftValid, customPreview, saveCustomScheme,
+  uiStyle, colorMode, systemPrefersDark, isDark, isScheduled,
+  scheduleLightStart, scheduleDarkStart, lightTheme, darkTheme,
+  isWallpaperDynamicActive, hasWallpaper, extractedPalette, activeSemanticColors,
+  pageTransition, customColorKeys, visiblePaletteModes, openCustomPalettes, customDrafts, customSaved,
+  languages, lightThemes, darkThemes, themeLabel,
+  wallpaperCandidatesForMode, isWallpaperModeSelected, isWallpaperCandidateActive, candidateOrbColors, selectWallpaperCandidate,
+  selectTheme, themePreviewColors, customDraftValid, customPreview, saveCustomScheme,
 } = useSettingsTheme(theme)
 
-const sliderOpacity = ref(fluentOpacity.value)
-let draggingOpacity = false
-
-watch(fluentOpacity, (val) => {
-  if (!draggingOpacity) sliderOpacity.value = val
-})
-
-function stopOpacityDrag() {
-  if (!draggingOpacity) return
-  draggingOpacity = false
-  delete document.documentElement.dataset.draggingOpacity
-  window.removeEventListener('pointerup', stopOpacityDrag)
-  window.removeEventListener('pointercancel', stopOpacityDrag)
-  const rounded = Math.max(0, Math.min(100, Math.round(sliderOpacity.value)))
-  sliderOpacity.value = rounded
-  theme.setFluentOpacity(rounded)
-}
-
-function startOpacityDrag() {
-  if (draggingOpacity) return
-  draggingOpacity = true
-  document.documentElement.dataset.draggingOpacity = '1'
-  window.addEventListener('pointerup', stopOpacityDrag, { once: true })
-  window.addEventListener('pointercancel', stopOpacityDrag, { once: true })
-}
-
-function onOpacityInput(event) {
-  const val = Number(event.target.value)
-  if (!Number.isFinite(val)) return
-  sliderOpacity.value = val
-  event.target.style.setProperty('--control-value', String(val))
-  theme.previewFluentOpacity(val)
-}
-
-function onOpacityChange(event) {
-  const rounded = Math.max(0, Math.min(100, Math.round(Number(event.target.value))))
-  sliderOpacity.value = rounded
-  theme.setFluentOpacity(rounded)
-  stopOpacityDrag()
-}
-
-function onOpacityKeydown(event) {
-  const deltas = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 }
-  let next = null
-  if (event.key in deltas) next = Math.round(sliderOpacity.value) + deltas[event.key]
-  else if (event.key === 'Home') next = 0
-  else if (event.key === 'End') next = 100
-  if (next === null) return
-  event.preventDefault()
-  const clamped = Math.max(0, Math.min(100, next))
-  sliderOpacity.value = clamped
-  theme.setFluentOpacity(clamped)
-}
-
-onBeforeUnmount(stopOpacityDrag)
-
-const lastNonScheduleMode = ref(colorMode.value === 'schedule' ? 'system' : colorMode.value)
-watch(colorMode, (mode) => {
-  if (mode !== 'schedule') lastNonScheduleMode.value = mode
-})
-function toggleSchedule() {
-  theme.setColorMode(isScheduled.value ? lastNonScheduleMode.value : 'schedule')
-}
 function onScheduleTimeChange(kind, event) {
   const val = event.target.value
   if (!/^\d{2}:\d{2}$/.test(val)) return
@@ -731,17 +722,25 @@ const validTabs = new Set(['appearance', 'tracking', 'tags', 'time', 'database',
 const activeTab = ref(validTabs.has(String(route.query.section)) ? String(route.query.section) : 'appearance')
 const settingsTabFrameEl = ref(null)
 const settingsTabListHost = computed(() => settingsTabFrameEl.value?.parentElement || null)
-const { style: settingsTabFrameStyle, reset: updateSettingsTabFrame } = useSelectionFrame(
+const {
+  activeStyle: settingsTabFrameStyle,
+  hoverStyle: settingsTabHoverStyle,
+  hovered: settingsTabHovered,
+  hoveredIsActive: settingsTabHoveredIsActive,
+  syncActive: syncSettingsTabFrame,
+  reset: updateSettingsTabFrame,
+} = useSelectionFrame(
   settingsTabListHost,
   '.p-tab',
-  '.p-tab[aria-selected="true"]'
+  '.p-tab[aria-selected="true"]',
+  { magnetX: 3.5, magnetY: 1.5, bindPointer: true }
 )
 
 watch(activeTab, value => {
   const nextQuery = { ...route.query, section: value === 'appearance' ? undefined : value }
   const currentSection = validTabs.has(String(route.query.section)) ? String(route.query.section) : 'appearance'
   if (currentSection !== value) router.replace({ query: nextQuery })
-  nextTick(updateSettingsTabFrame)
+  syncSettingsTabFrame()
 })
 
 watch([locale, uiStyle], () => {
@@ -767,10 +766,19 @@ const timeSourceModeOptions = computed(() =>
 )
 const initialRenderReady = ref(false)
 
+watch(pageActive, (active) => {
+  if (active) {
+    nextTick(() => {
+      updateSettingsTabFrame()
+      requestAnimationFrame(updateSettingsTabFrame)
+    })
+  }
+})
+
 onMounted(async () => {
-  await loadSettings()
-  await loadDbStats()
+  await Promise.allSettled([loadSettings(), loadDbStats()])
   initialRenderReady.value = true
+  nextTick(updateSettingsTabFrame)
 })
 
 

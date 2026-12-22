@@ -564,7 +564,8 @@ async function hideProcess() {
   width: min(440px, 100vw);
   height: 100dvh;
   max-height: 100dvh;
-  background: var(--surface-card);
+  background: var(--flyout-bg);
+  backdrop-filter: var(--flyout-blur);
   border-left: 3px solid var(--border-color);
   box-shadow: -14px 0 0 color-mix(in srgb, var(--primary-color) 16%, transparent);
   overflow: hidden;
@@ -601,15 +602,15 @@ async function hideProcess() {
   display: grid;
   place-items: center;
   color: var(--process-color);
-  font: 700 1.1rem 'Ubuntu Mono', monospace;
+  font: 700 1.1rem var(--ui-font-mono);
 
   img { width: 30px; height: 30px; object-fit: contain; }
 }
 
 .drawer-heading {
   min-width: 0;
-  h2 { margin: 2px 0; color: var(--text-color); font: 700 1.15rem 'Ubuntu Mono', monospace; overflow-wrap: anywhere; -webkit-text-stroke: .35px var(--surface-card); paint-order: stroke fill; }
-  small { display: block; margin-top: 2px; color: var(--text-color-secondary); font: 600 .72rem 'Ubuntu Mono', monospace; overflow-wrap: anywhere; }
+  h2 { margin: 2px 0; color: var(--text-color); font: 700 1.15rem var(--ui-font-mono); overflow-wrap: anywhere; -webkit-text-stroke: .35px var(--surface-card); paint-order: stroke fill; }
+  small { display: block; margin-top: 2px; color: var(--text-color-secondary); font: 600 .72rem var(--ui-font-mono); overflow-wrap: anywhere; }
 }
 
 .drawer-close,
@@ -642,7 +643,7 @@ async function hideProcess() {
   min-height: 52px;
   padding: 10px 12px;
   border: 2px solid var(--surface-200);
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   color: var(--text-color);
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 20px;
@@ -654,7 +655,7 @@ async function hideProcess() {
 
   span { display: grid; }
   b { font-size: 0.93rem; }
-  &:hover { transform: translateX(-4px); border-color: var(--primary-color); background: var(--surface-100); }
+  &:hover { transform: translateX(-4px); border-color: var(--primary-color); background: var(--surface-panel-bg); }
   &.danger-action { color: var(--danger-color); border-color: color-mix(in srgb, var(--danger-color) 45%, var(--surface-200)); }
 
   &::after {
@@ -668,7 +669,8 @@ async function hideProcess() {
     padding: 6px 8px;
     border: 0;
     border-left: 2px solid var(--primary-color);
-    background: var(--surface-card);
+    background: var(--flyout-bg);
+    backdrop-filter: var(--flyout-blur);
     color: var(--text-color-secondary);
     font-size: .74rem;
     line-height: 1.35;
@@ -684,7 +686,7 @@ async function hideProcess() {
 
 .drawer-section { display: grid; gap: 16px; }
 .section-kicker { color: var(--text-color-secondary); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; }
-.range-summary { color: var(--text-color); font: 600 0.86rem 'Ubuntu Mono', monospace; }
+.range-summary { color: var(--text-color); font: 600 0.86rem var(--ui-font-mono); }
 
 .usage-list {
   max-height: min(48vh, 420px);
@@ -703,11 +705,11 @@ async function hideProcess() {
 
   time { grid-column: 1 / -1; color: var(--text-color-secondary); font-size: 0.74rem; }
   b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  span { color: var(--primary-ink); font: 600 0.82rem 'Ubuntu Mono', monospace; }
+  span { color: var(--primary-ink); font: 600 0.82rem var(--ui-font-mono); }
 }
 .usage-empty { padding: 28px 12px; text-align: center; color: var(--text-color-secondary); }
 
-.relations-card { display: grid; gap: 8px; padding: 11px 12px; background: var(--surface-100); border-left: 3px solid var(--accent-color); }
+.relations-card { display: grid; gap: 8px; padding: 11px 12px; background: var(--surface-panel-bg); border-left: 3px solid var(--accent-color); }
 .relation-line { display: grid; grid-template-columns: auto 28px minmax(0, 1fr); align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text-color-secondary); }
 .relation-line i { height: 1px; background: var(--accent-color); position: relative; }
 .relation-line i::after { content: ''; position: absolute; right: 0; top: -3px; border-left: 5px solid var(--accent-color); border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
@@ -716,12 +718,12 @@ async function hideProcess() {
 .field-block { display: grid; gap: 6px; }
 .field-block > label,
 .parameter-grid label > span { color: var(--text-color); font-size: 0.84rem; font-weight: 600; }
-.readonly-field > div { padding: 10px; background: var(--surface-100); border-left: 4px solid var(--primary-color); font-family: 'Ubuntu Mono', monospace; }
-.action-input { width: 100%; min-height: 40px; border: 2px solid var(--surface-200); padding: 8px 10px; background: var(--surface-card); color: var(--text-color); }
+.readonly-field > div { padding: 10px; background: var(--surface-panel-bg); border-left: 4px solid var(--primary-color); font-family: var(--ui-font-mono); }
+.action-input { width: 100%; min-height: 40px; border: 2px solid var(--surface-200); padding: 8px 10px; background: var(--input-surface-bg); color: var(--text-color); }
 .action-input:focus { outline: none; border-color: var(--primary-color); }
 
 .tag-drafts { display: grid; gap: 12px; }
-.tag-draft-card { display: grid; gap: 11px; padding: 11px; border: 2px solid var(--surface-200); background: var(--surface-card); }
+.tag-draft-card { display: grid; gap: 11px; padding: 11px; border: 2px solid var(--surface-200); background: var(--surface-card-control-bg); }
 .tag-input-row { display: grid; grid-template-columns: 1fr 36px; gap: 8px; }
 .tag-row-action { border: 2px solid var(--surface-200); background: transparent; color: var(--text-color); cursor: pointer; display: grid; place-items: center; overflow: hidden; transition: border-color 160ms ease, color 160ms ease, transform 160ms ease; }
 .tag-row-action:hover { border-color: var(--primary-color); color: var(--primary-ink); transform: rotate(3deg); }

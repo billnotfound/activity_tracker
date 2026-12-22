@@ -19,15 +19,17 @@
 
     <UiNotice v-if="feedback" :tone="feedbackTone">{{ feedback }}</UiNotice>
     <!-- Tabs -->
-    <div
-      ref="settingsTabsRef"
-      class="settings-tabs-nav"
-      @mousemove="onSettingsTabMouseMove"
-      @mouseleave="onSettingsTabMouseLeave"
-    >
-      <div class="settings-tab-frame" :class="{ moving: settingsTabMoving }" :style="settingsTabFrameStyle"></div>
+    <div class="settings-tabs-nav">
       <Tabs v-model:value="activeTab" class="memphis-tabs">
       <TabList>
+        <div
+          ref="settingsTabFrameEl"
+          class="settings-tab-frame"
+          :class="{ attracted: settingsTabHovered }"
+          :style="settingsTabFrameStyle"
+          aria-hidden="true"
+          role="presentation"
+        ></div>
         <Tab value="appearance">{{ t('settings.tab.appearance') }}</Tab>
         <Tab value="tracking">{{ t('settings.tab.tracking') }}</Tab>
         <Tab value="tags">{{ t('settings.tab.tags') }}</Tab>
@@ -40,45 +42,107 @@
       <TabPanel value="appearance">
         <MemphisCard>
           <h3 class="section-title">{{ t('settings.appearance.uiStyle') }}</h3>
-          <select
+          <UiSelect
             id="ui-style-select"
-            name="uiStyle"
-            value="classic"
-            class="memphis-select style-select"
+            model-value="classic"
+            :options="uiStyleOptions"
             :aria-label="t('settings.appearance.uiStyle')"
-            @change="onUiStyleChange($event.target.value)"
-          >
-            <option value="classic">{{ t('settings.appearance.style.classic.option') }}</option>
-            <option value="fluent">{{ t('settings.appearance.style.fluent.option') }}</option>
-            <option value="md3">{{ t('settings.appearance.style.md3.option') }}</option>
-          </select>
+            class="style-select"
+            @update:model-value="onUiStyleChange"
+          />
+
+          <div class="divider"></div>
+
+          <WallpaperSettingsSection :is-dark="isDark" />
 
           <div class="divider"></div>
 
           <h3 class="section-title">{{ t('settings.card.language') }}</h3>
-          <select :value="locale" class="memphis-select language-select" @change="setLocale($event.target.value)">
-            <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
-          </select>
+          <UiSelect
+            :model-value="locale"
+            :options="languageOptions"
+            :aria-label="t('settings.card.language')"
+            class="language-select"
+            @update:model-value="setLocale"
+          />
 
           <div class="divider"></div>
 
           <h3 class="section-title">{{ t('settings.appearance.themeColors') }}</h3>
+          <div class="semantic-palette-strip" :aria-label="t('settings.appearance.semantic.aria')">
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.primary }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ t('settings.appearance.semantic.primary') }}</strong>
+                <small>{{ t('settings.appearance.semantic.primaryRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.secondary }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ t('settings.appearance.semantic.secondary') }}</strong>
+                <small>{{ t('settings.appearance.semantic.secondaryRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" :style="{ backgroundColor: activeSemanticColors.accent }"></span>
+              <span class="semantic-role-text">
+                <strong>{{ t('settings.appearance.semantic.accent') }}</strong>
+                <small>{{ t('settings.appearance.semantic.accentRole') }}</small>
+              </span>
+            </div>
+            <div class="semantic-role-chip">
+              <span class="semantic-role-swatch" style="background-color: var(--surface-card)"></span>
+              <span class="semantic-role-text">
+                <strong>{{ t('settings.appearance.semantic.surface') }}</strong>
+                <small>{{ t('settings.appearance.semantic.surfaceRole') }}</small>
+              </span>
+            </div>
+          </div>
+
           <div class="palette-controls">
           <div class="palette-controls-content" :class="{ blurred: autoColor }" :inert="autoColor">
             <div class="theme-groups">
               <div v-for="mode in customModes" :key="mode" class="theme-group">
                 <span class="theme-group-label">{{ t(`settings.appearance.${mode}`) }}</span>
                 <div class="theme-group-body">
+                  <div
+                    v-if="wallpaperCandidatesForMode(mode).length && isWallpaperModeSelected(mode)"
+                    class="aosp-wallpaper-row"
+                    :data-testid="`aosp-wallpaper-orbs-${mode}`"
+                  >
+                    <span class="aosp-row-title">{{ t('settings.appearance.aosp.wallpaperColors') }}</span>
+                    <div class="aosp-orb-list" role="radiogroup" :aria-label="t('settings.appearance.aosp.wallpaperColors')">
+                      <button
+                        v-for="(cand, idx) in wallpaperCandidatesForMode(mode)"
+                        :key="cand.id || idx"
+                        type="button"
+                        role="radio"
+                        class="aosp-orb-chip"
+                        :class="{ active: isWallpaperCandidateActive(mode, idx) }"
+                        :aria-checked="isWallpaperCandidateActive(mode, idx)"
+                        @click="selectWallpaperCandidate(idx, mode, $event)"
+                      >
+                        <ThemeOrb :colors="candidateOrbColors(cand, mode)" class="aosp-orb-svg" />
+                        <span class="aosp-orb-label">
+                          {{ cand.variant && cand.variant !== 'tonalSpot'
+                            ? t(`settings.appearance.aosp.variant.${cand.variant}`)
+                            : t('settings.appearance.aosp.option', { n: idx + 1 }) }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
                   <div class="theme-selector">
                     <button
                       v-for="th in mode === 'light' ? lightThemes : darkThemes"
                       :key="th.id"
                       class="theme-option"
-                      :class="{ active: mode === 'light' ? (!isDark && lightTheme === th.id) : (isDark && darkTheme === th.id) }"
-                      @click="selectTheme(th)"
+                      :class="{ active: mode === 'light' ? (!isDark && lightTheme === th.id) : (isDark && darkTheme === th.id), 'wallpaper-option': th.isWallpaperTheme }"
+                      :data-theme-id="th.id"
+                      @click="selectTheme(th, $event)"
                     >
                       <ThemeOrb :colors="themePreviewColors(th)" />
-                      <span class="theme-name">{{ th.name }}</span>
+                      <span class="theme-name">{{ themeLabel(th, t) }}</span>
                     </button>
                     <button
                       class="custom-palette-toggle"
@@ -133,7 +197,7 @@
             <button
               class="icon-toggle"
               :class="{ on: isDark }"
-              @click="theme.toggleDark()"
+              @click="theme.toggleDark($event)"
               :aria-pressed="isDark"
               :title="isDark ? t('settings.appearance.dark') : t('settings.appearance.light')"
             >
@@ -296,7 +360,7 @@
       </TabPanel>
 
       <TabPanel value="tags">
-        <TagsView embedded />
+        <TagsView embedded :active="pageActive && activeTab === 'tags'" />
       </TabPanel>
 
       <TabPanel value="time">
@@ -312,7 +376,12 @@
             <div class="input-field"><label>{{ t('settings.timeServer') }} <SettingHelp :text="t('settings.timeServerHelp')" /></label><input v-model="form.timeServer" type="text" class="memphis-text-input" :placeholder="form.timeSourceMode === 'Http' ? 'https://…' : 'pool.ntp.org'" /></div>
             <div class="input-field">
               <label>{{ t('settings.timeSourceMode') }}</label>
-              <select v-model="form.timeSourceMode" class="memphis-select"><option v-for="m in timeSourceModes" :key="m.value" :value="m.value">{{ m.label }}</option></select>
+              <UiSelect
+                v-model="form.timeSourceMode"
+                :options="timeSourceModeOptions"
+                :aria-label="t('settings.timeSourceMode')"
+                block
+              />
             </div>
             <div class="input-field"><label>{{ t('settings.timeAnomalyThresholdSeconds') }} <SettingHelp :text="t('settings.timeAnomalyThresholdHelp')" /></label><div class="unit-control"><InputNumber v-model="form.timeAnomalyThresholdSeconds" :min="30" /><span>{{ t('time.seconds.suffix') }}</span></div></div>
             <div class="input-field"><label>{{ t('settings.ntpEpsilonSeconds') }} <SettingHelp :text="t('settings.ntpEpsilonHelp')" /></label><div class="unit-control"><InputNumber v-model="form.ntpEpsilonSeconds" :min="1" /><span>{{ t('time.seconds.suffix') }}</span></div></div>
@@ -442,8 +511,12 @@
         </MemphisCard>
       </TabPanel>
 
-      <!-- Third-Party Licenses Tab -->
+      <!-- Third-Party Licenses & About Tab -->
       <TabPanel value="licenses">
+        <MemphisCard class="mb-3">
+          <AppUpdateNotice variant="card" />
+        </MemphisCard>
+
         <MemphisCard>
           <h3 class="section-title">{{ t('licenses.pageTitle') }}</h3>
           <p class="license-intro">{{ t('licenses.description') }}</p>
@@ -488,7 +561,7 @@ import UiNotice from '../components/UiNotice.vue'
 import LegacyDatabaseImport from '../components/LegacyDatabaseImport.vue'
 import DatabaseEncryptionCard from '../components/DatabaseEncryptionCard.vue'
 import { useSelectionFrame } from '../composables/useSelectionFrame.js'
-import { ref, inject, onMounted, watch, nextTick } from 'vue'
+import { computed, ref, inject, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '../i18n/index.js'
 import { useTheme } from '../composables/useTheme.js'
@@ -497,6 +570,9 @@ import { useSettingsTheme } from '../composables/useSettingsTheme.js'
 import { useSettingsData } from '../composables/useSettingsData.js'
 import { thirdPartyResources } from '../data/thirdPartyResources.js'
 import MemphisCard from '../components/MemphisCard.vue'
+import WallpaperSettingsSection from '../components/WallpaperSettingsSection.vue'
+import AppUpdateNotice from '../components/AppUpdateNotice.vue'
+import UiSelect from '../redesign/components/UiSelect.vue'
 import TagsView from './Tags.vue'
 import TimeAnomalyView from './TimeAnomaly.vue'
 import ThemeOrb from '../components/ThemeOrb.vue'
@@ -511,6 +587,7 @@ import Button from 'primevue/button'
 import { ArrowRight, Grid, RefreshCw, Image, Trash2, X, Check, Plus, LoaderCircle } from '@lucide/vue'
 
 const apiBase = inject('apiBase')
+const pageActive = inject('pageActive', ref(true))
 const { t, locale, setLocale } = useI18n()
 const theme = useTheme()
 function onUiStyleChange(value) {
@@ -534,21 +611,46 @@ const router = useRouter()
 const {
   isDark, autoColor, lightTheme, darkTheme, pageTransition,
   customColorKeys, customModes, openCustomPalettes, customDrafts, customSaved,
-  languages, lightThemes, darkThemes, selectTheme, themePreviewColors,
+  languages, lightThemes, darkThemes, activeSemanticColors, themeLabel,
+  wallpaperCandidatesForMode, isWallpaperModeSelected, isWallpaperCandidateActive,
+  candidateOrbColors, selectWallpaperCandidate,
+  selectTheme, themePreviewColors,
   customDraftValid, customPreview, saveCustomScheme,
 } = useSettingsTheme(theme)
+
+const uiStyleOptions = computed(() => [
+  { value: 'classic', label: t('settings.appearance.style.classic.option') },
+  { value: 'fluent', label: t('settings.appearance.style.fluent.option') },
+  { value: 'md3', label: t('settings.appearance.style.md3.option') },
+])
+const languageOptions = computed(() =>
+  languages.map(lang => ({ value: lang.code, label: lang.name }))
+)
 watch(effectiveDayStart, () => { if (autoColor.value) theme.refreshAutoColor() })
 const validTabs = new Set(['appearance', 'tracking', 'tags', 'time', 'database', 'licenses'])
 const activeTab = ref(validTabs.has(String(route.query.section)) ? String(route.query.section) : 'appearance')
-const settingsTabsRef = ref(null)
-const { style: settingsTabFrameStyle, hover: onSettingsTabMouseMove, reset: onSettingsTabMouseLeave } = useSelectionFrame(settingsTabsRef, '.p-tab', '.p-tab[aria-selected="true"]')
-const settingsTabMoving = ref(false)
+const settingsTabFrameEl = ref(null)
+const settingsTabListHost = computed(() => settingsTabFrameEl.value?.parentElement || null)
+const {
+  style: settingsTabFrameStyle,
+  hovered: settingsTabHovered,
+  reset: onSettingsTabMouseLeave,
+  syncActive: syncSettingsTabActive,
+} = useSelectionFrame(settingsTabListHost, '.p-tab', '.p-tab[aria-selected="true"]', {
+  magnetX: 5,
+  magnetY: 2.4,
+  bindPointer: true,
+})
 
 watch(activeTab, value => {
   const nextQuery = { ...route.query, section: value === 'appearance' ? undefined : value }
   const currentSection = validTabs.has(String(route.query.section)) ? String(route.query.section) : 'appearance'
   if (currentSection !== value) router.replace({ query: nextQuery })
-  nextTick(onSettingsTabMouseLeave)
+  syncSettingsTabActive()
+})
+
+watch([locale, pageActive], ([, active]) => {
+  if (active) nextTick(onSettingsTabMouseLeave)
 })
 
 watch(() => route.query.section, section => {
@@ -562,15 +664,21 @@ const {
   statusClass, statusText, loadSettings, saveSettings, loadDbStats,
   runCleanup, clearIconCache, runReset,
 } = useSettingsData({ apiBase, t })
+const timeSourceModeOptions = computed(() =>
+  timeSourceModes.map(m => ({
+    value: m.value,
+    label: m.value === 'Sntp' ? 'SNTP' : m.value === 'Http' ? 'HTTP' : m.label,
+  }))
+)
 const initialRenderReady = ref(false)
 
 onMounted(async () => {
   await nextTick()
   onSettingsTabMouseLeave()
   if (autoColor.value) theme.refreshAutoColor()
-  await loadSettings()
-  await loadDbStats()
+  await Promise.allSettled([loadSettings(), loadDbStats()])
   initialRenderReady.value = true
+  nextTick(onSettingsTabMouseLeave)
 })
 
 

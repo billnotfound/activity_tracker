@@ -4,6 +4,8 @@
 -->
 <template>
   <div id="app">
+    <WallpaperBackdrop />
+
     <nav class="memphis-navbar">
       <div class="navbar-container">
         <div class="navbar-brand">
@@ -12,22 +14,50 @@
             <span v-html="brandIconRaw" class="brand-icon"></span>
           </router-link>
         </div>
-        <div class="navbar-menu" ref="navMenuRef" @pointermove="onNavMouseMove" @pointerleave="releaseNavAttraction">
-          <div class="nav-frame" :style="navFrameStyle" :class="{ moving: navMoving, attracted: navAttracted }"></div>
-          <router-link class="nav-item" data-nav-key="dashboard" to="/" :class="{ active: $route.path === '/', magnetic: navMagneticKey === 'dashboard' }" @focus="focusNavItem($event.currentTarget)">
+        <div
+          class="navbar-menu"
+          ref="navMenuRef"
+          :style="navMagneticStyle"
+          @pointermove="onNavMouseMove"
+          @pointerleave="releaseNavAttraction"
+        >
+          <div class="nav-frame" :style="navFrameStyle" :class="{ attracted: navAttracted }"></div>
+          <router-link
+            class="nav-item"
+            data-nav-key="dashboard"
+            to="/"
+            :class="{ active: $route.path === '/' }"
+            @focus="focusNavItem($event.currentTarget)"
+            @pointerenter="pageTransitionRef?.preloadRoute('/')"
+          >
             {{ t('nav.dashboard') }}
           </router-link>
-          <router-link class="nav-item" data-nav-key="history" to="/history" :class="{ active: $route.path === '/history', magnetic: navMagneticKey === 'history' }" @focus="focusNavItem($event.currentTarget)">
+          <router-link
+            class="nav-item"
+            data-nav-key="history"
+            to="/history"
+            :class="{ active: $route.path === '/history' }"
+            @focus="focusNavItem($event.currentTarget)"
+            @pointerenter="pageTransitionRef?.preloadRoute('/history')"
+          >
             {{ t('nav.history') }}
           </router-link>
-          <router-link class="nav-item" data-nav-key="settings" to="/settings" :class="{ active: $route.path === '/settings', magnetic: navMagneticKey === 'settings' }" @focus="focusNavItem($event.currentTarget)">
+          <router-link
+            class="nav-item"
+            data-nav-key="settings"
+            to="/settings"
+            :class="{ active: $route.path === '/settings' }"
+            @focus="focusNavItem($event.currentTarget)"
+            @pointerenter="pageTransitionRef?.preloadRoute('/settings')"
+          >
             {{ t('nav.settings') }}
           </router-link>
         </div>
         <div class="navbar-actions">
+          <AppUpdateNotice variant="nav" />
           <button
             class="theme-toggle"
-            @click="toggleDark"
+            @click="toggleDark($event)"
             :title="isDark ? t('app.lightMode') : t('app.darkMode')"
             :aria-label="isDark ? t('app.lightMode') : t('app.darkMode')"
             :aria-pressed="isDark"
@@ -43,7 +73,15 @@
     <main class="main-content memphis-background">
       <div class="page-container">
         <router-view v-slot="{ Component, route: viewRoute }">
-          <PageTransition v-if="Component" :component="Component" :route-key="viewRoute.path" :page-transition="pageTransition" />
+          <PageTransition
+            v-if="Component"
+            ref="pageTransitionRef"
+            :component="Component"
+            :route-key="viewRoute.path"
+            :page-transition="pageTransition"
+            :preloaders="routePreloaders"
+            motion-style="classic"
+          />
         </router-view>
       </div>
     </main>
@@ -59,14 +97,23 @@ import { useSelectionFrame } from './composables/useSelectionFrame.js'
 import { useRoute } from 'vue-router'
 import { watch, onMounted, onBeforeUnmount, nextTick, ref, computed } from 'vue'
 import PageTransition from './components/PageTransition.vue'
+import WallpaperBackdrop from './components/WallpaperBackdrop.vue'
+import AppUpdateNotice from './components/AppUpdateNotice.vue'
 import DatabaseUnlock from './components/DatabaseUnlock.vue'
 import { Sun, Moon } from '@lucide/vue'
 import timerIconRaw from './ico/timer.svg?raw'
 import settingsIconRaw from './ico/settings.svg?raw'
 
-const { t } = useI18n()
-const { isDark, toggleDark, activeTheme, overrides, pageTransition } = useTheme()
+const { t, locale } = useI18n()
+const { isDark, appliedIsDark, themeRevision, toggleDark, activeTheme, overrides, pageTransition } = useTheme()
 const route = useRoute()
+const pageTransitionRef = ref(null)
+
+const routePreloaders = {
+  '/': () => import('./views/Dashboard.vue'),
+  '/history': () => import('./views/History.vue'),
+  '/settings': () => import('./views/Settings.vue'),
+}
 
 // Brand icon raw SVG content changes based on current route
 const brandIconRaw = computed(() => {
@@ -101,49 +148,66 @@ function updateFavicon(path) {
   }
 }
 
-// Dynamic favicon based on route and dark mode
-watch([() => route.path, isDark, activeTheme, overrides], () => {
+// Dynamic favicon based on route and applied dark mode
+watch([() => route.path, appliedIsDark, themeRevision, activeTheme, overrides], () => {
   updateFavicon(route.path)
 }, { immediate: true, flush: 'post' })
 
 const navMenuRef = ref(null)
-const { style: navFrameStyle, hover: onNavMouseMove, reset: releaseNavAttraction, select: focusNavItem } = useSelectionFrame(navMenuRef, '.nav-item', '.nav-item.active')
-const navMoving = ref(false)
-const navAttracted = ref(false)
-const navMagneticKey = ref('')
-watch(() => route.path, releaseNavAttraction)
+const {
+  style: navFrameStyle,
+  hovered: navAttracted,
+  magneticOffset: navMagneticOffset,
+  hover: onNavMouseMove,
+  reset: releaseNavAttraction,
+  syncActive: syncNavActive,
+  select: focusNavItem,
+} = useSelectionFrame(navMenuRef, '.nav-item', '.nav-item.active', { magnetX: 5, magnetY: 2.4 })
+
+const navMagneticStyle = computed(() => ({
+  '--mag-x': `${navMagneticOffset.value.x.toFixed(2)}px`,
+  '--mag-y': `${navMagneticOffset.value.y.toFixed(2)}px`,
+}))
+
+watch([() => route.path, locale], () => {
+  syncNavActive()
+})
 </script>
 
 <style lang="scss" scoped>
 .memphis-navbar {
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-nav-alpha, 100%), transparent);
+  backdrop-filter: var(--surface-nav-blur, none);
   border-bottom: 2px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 1000;
-  transition: all 0.3s;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .navbar-container {
   max-width: 1400px;
   margin: 0 auto;
   padding: 0 24px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   height: 64px;
-  gap: 32px;
-  flex-wrap: wrap;
+  gap: 16px;
 
   @media (max-width: 768px) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     height: auto;
     min-height: 64px;
     padding: 12px 16px;
-    gap: 16px;
+    gap: 12px;
   }
 }
 
 .navbar-brand {
+  justify-self: start;
   position: relative;
 
   .brand-deco {
@@ -205,6 +269,7 @@ watch(() => route.path, releaseNavAttraction)
 }
 
 .navbar-menu {
+  justify-self: center;
   position: relative;
   display: flex;
   gap: 4px;
@@ -230,15 +295,15 @@ watch(() => route.path, releaseNavAttraction)
   transition:
     left 0.34s cubic-bezier(0.22, 0.72, 0.18, 1),
     width 0.3s cubic-bezier(0.22, 0.72, 0.18, 1),
-    transform 0.12s ease-out,
-    box-shadow 0.15s ease-out,
-    border-color 0.12s ease-out;
+    transform 0.14s cubic-bezier(0.22, 0.72, 0.18, 1),
+    box-shadow 0.16s cubic-bezier(0.22, 0.72, 0.18, 1),
+    border-color 0.14s ease-out;
   will-change: left, width, transform;
 }
 
 .nav-frame.attracted {
   border-color: var(--text-color);
-  transform: translateY(-2px);
+  transform: translate3d(var(--mag-x, 0px), calc(-2px + var(--mag-y, 0px)), 0);
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
 }
 
@@ -252,16 +317,18 @@ watch(() => route.path, releaseNavAttraction)
   font-size: 0.9rem;
   border: 2px solid transparent;
   background: transparent;
-  transition: all 0.2s ease;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 0.72, 0.18, 1),
+    color 0.14s ease-out;
+  will-change: transform;
 
   @media (max-width: 768px) {
     padding: 8px 12px;
     font-size: 0.8rem;
   }
 
-  &:hover,
-  &.magnetic {
-    transform: translateY(-2px);
+  &[data-frame-hovered='true'] {
+    transform: translate3d(var(--mag-x, 0px), calc(-2px + var(--mag-y, 0px)), 0);
   }
 }
 
@@ -271,8 +338,10 @@ watch(() => route.path, releaseNavAttraction)
 }
 
 .navbar-actions {
+  justify-self: end;
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
 }
 
 .theme-toggle {

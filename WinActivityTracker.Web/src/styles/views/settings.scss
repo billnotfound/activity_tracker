@@ -19,6 +19,8 @@
   min-height: 28px;
   padding: 3px 10px;
   border: 1px solid var(--line);
+  background: var(--surface-card-control-bg);
+  backdrop-filter: var(--surface-control-blur, none);
   color: var(--text-color-secondary);
   font-size: 0.85rem;
 
@@ -50,33 +52,36 @@
   pointer-events: none;
   border: var(--frame-width) solid var(--line-strong);
   transition:
-    left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    top 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    height 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.12s ease-out,
-    box-shadow 0.15s ease-out,
+    left 0.34s cubic-bezier(0.22, 0.72, 0.18, 1),
+    top 0.34s cubic-bezier(0.22, 0.72, 0.18, 1),
+    width 0.3s cubic-bezier(0.22, 0.72, 0.18, 1),
+    height 0.3s cubic-bezier(0.22, 0.72, 0.18, 1),
+    transform 0.14s cubic-bezier(0.22, 0.72, 0.18, 1),
+    box-shadow 0.16s cubic-bezier(0.22, 0.72, 0.18, 1),
+    border-color 0.14s ease-out,
     opacity 0.15s ease;
+  will-change: left, top, width, height, transform;
 
-  &.moving {
-    box-shadow: none !important;
+  &.attracted {
+    border-color: var(--text-color);
+    transform: translate3d(var(--mag-x, 0px), calc(-2px + var(--mag-y, 0px)), 0);
+    box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
   }
 }
 
-.settings-tabs-nav:has(.p-tablist:hover) .settings-tab-frame {
-  border-color: var(--text-color);
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary-color) 80%, transparent);
-}
-
 :deep(.p-tablist),
+:deep(.p-tablist-content),
 :deep(.p-tablist-tab-list) {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  overflow: visible !important;
 }
 
 :deep(.p-tablist-tab-list) {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
   gap: 18px;
   flex-wrap: wrap;
   padding: 0 !important;
@@ -155,7 +160,8 @@
   span {
     padding: 8px 12px;
     border: 2px solid var(--primary-color);
-    background: var(--surface-card);
+    background: var(--surface-card-control-bg);
+    backdrop-filter: var(--surface-control-blur, none);
     color: var(--text-color);
     font-weight: 700;
     box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary-color) 28%, transparent);
@@ -182,9 +188,10 @@
 
 .theme-option {
   min-width: 148px;
+  min-height: 46px;
   padding: 10px 14px;
   border: 2px solid var(--line);
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
   color: var(--text-color);
@@ -205,7 +212,7 @@
 
   &.active {
     border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 10%, var(--surface-card));
+    background: color-mix(in srgb, var(--primary-color) 12%, color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent));
   }
 }
 
@@ -214,10 +221,52 @@
   color: var(--text-color);
 }
 
+.semantic-palette-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.semantic-role-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+}
+
+.semantic-role-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 2px solid var(--border-color);
+}
+
+.semantic-role-text {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+
+  strong {
+    font-size: 0.8rem;
+    color: var(--text-color);
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: var(--text-color-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .custom-palette-toggle {
-  width: 62px;
-  height: 62px;
-  flex: 0 0 62px;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
   padding: 0;
   border: 2px solid var(--primary-color);
   background: transparent;
@@ -241,11 +290,71 @@
   gap: 12px;
 }
 
+.aosp-wallpaper-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 2px solid color-mix(in srgb, var(--primary-color) 45%, var(--line));
+  background: var(--surface-panel-bg);
+}
+
+.aosp-row-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-color-secondary);
+  white-space: nowrap;
+}
+
+.aosp-orb-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aosp-orb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 11px 5px 7px;
+  border: 2px solid var(--line);
+  background: var(--surface-card-control-bg);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+
+  &:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-1px);
+  }
+
+  &.active {
+    border-color: var(--primary-color);
+    background: var(--container-primary-bg);
+    color: var(--on-primary-container, var(--text-color));
+  }
+}
+
+.aosp-orb-svg {
+  width: 26px !important;
+  height: 26px !important;
+  flex-basis: 26px !important;
+}
+
+.aosp-orb-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .custom-theme-editor {
   min-width: 0;
   padding: 14px;
   border: 2px solid var(--line);
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   display: grid;
   gap: 12px;
   max-width: 760px;
@@ -264,7 +373,7 @@
   height: 34px;
   padding: 6px 9px;
   border: 2px solid var(--line);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
 
@@ -321,10 +430,10 @@
   height: 32px;
   padding: 6px 9px;
   border: 2px solid var(--line);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
-  font-family: 'Ubuntu Mono', 'Consolas', monospace;
+  font-family: var(--ui-font-mono);
   text-transform: uppercase;
 
   &:focus {
@@ -415,7 +524,7 @@
   &.active {
     // Same "selected" language as the theme tiles: primary frame + light tint.
     border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-card));
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--surface-card-control-bg));
     color: var(--text-color);
     box-shadow: none;
   }
@@ -469,7 +578,7 @@
   :deep(.p-inputnumber),
   :deep(.p-inputtext) {
     width: 100%;
-    background: var(--settings-input-bg) !important;
+    background: var(--input-surface-bg) !important;
     color: var(--settings-input-text) !important;
     caret-color: var(--settings-input-text);
   }
@@ -510,7 +619,7 @@
   width: min(620px, 100%);
   padding: 8px 12px;
   border: 2px solid var(--line);
-  background: var(--settings-input-bg);
+  background: color-mix(in srgb, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
   font-family: inherit;
@@ -531,7 +640,7 @@
   width: min(360px, 100%);
   padding: 8px 12px;
   border: 2px solid var(--line);
-  background: var(--settings-input-bg);
+  background: color-mix(in srgb, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
   font-family: inherit;
@@ -542,6 +651,10 @@
     outline: none;
     border-color: var(--primary-color);
   }
+}
+
+.style-select {
+  width: min(240px, 100%);
 }
 
 .language-select {
@@ -623,7 +736,7 @@
   min-height: 68px;
   padding: 12px 14px;
   border: 2px solid var(--line);
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color);
   text-decoration: none;
   display: flex;

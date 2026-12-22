@@ -15,5 +15,6 @@ export const thirdPartyResources = [
   { name: 'SQLitePCLRaw', license: 'MIT', url: 'https://github.com/ericsink/SQLitePCL.raw' },
   { name: 'CommunityToolkit Notifications', license: 'MIT', url: 'https://github.com/CommunityToolkit/Labs-Windows' },
   { name: 'Ubuntu Font Family', license: 'Ubuntu Font Licence 1.0', url: 'https://design.ubuntu.com/font' },
+  { name: 'Dream Han Sans (梦源黑体)', license: 'SIL OFL 1.1', url: 'https://github.com/Pal3love/dream-han-cjk' },
   { name: 'NSIS', license: 'zlib/libpng', url: 'https://nsis.sourceforge.io/' },
 ]

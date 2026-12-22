@@ -2,6 +2,47 @@
   width: 100%;
 }
 
+.page-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 18px;
+
+  .page-title {
+    margin-bottom: 0;
+  }
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--card-border-color);
+  background: color-mix(in oklab, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+  color: var(--text-color-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success-color);
+  }
+
+  &.warning .status-dot {
+    background: var(--warning-color);
+  }
+
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+}
+
 .settings-tabs-nav {
   position: relative;
 }
@@ -51,7 +92,7 @@
   padding: 4px 14px;
   border-radius: var(--radius-control);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 
   .opacity-label-group {
     display: inline-flex;
@@ -83,7 +124,7 @@
   font-variant-numeric: tabular-nums;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
 }
 
@@ -195,21 +236,144 @@
   }
 }
 
-// ── Unified Theme Section Controls (Mode Menu + Schedule + Palettes) ──
+// ── Unified Theme Section Controls (Mode Menu + Schedule + Semantic Preview + Palettes) ──
 .theme-control-bar {
-  display: grid;
-  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   margin-bottom: 16px;
 }
 
 .theme-mode-select {
-  width: 100%;
-  height: 100%;
+  width: min(300px, 100%);
+}
 
-  :deep(.ui-select-trigger) {
-    height: 100%;
+.md3-wallpaper-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-color-secondary);
+  line-height: 1.45;
+}
+
+.semantic-palette-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.semantic-role-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--card-border-color);
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+}
+
+.semantic-role-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--text-color) 20%, transparent);
+}
+
+.semantic-role-text {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+
+  strong {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-color);
+    line-height: 1.2;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: var(--text-color-secondary);
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.aosp-wallpaper-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in oklab, var(--primary-color) 24%, var(--card-border-color));
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+}
+
+.aosp-row-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  white-space: nowrap;
+}
+
+.aosp-orb-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aosp-orb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 12px 5px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--text-color);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-standard),
+    border-color var(--motion-fast) var(--motion-standard),
+    transform 120ms ease;
+
+  &:hover {
+    background: var(--control-bg-hover);
+    border-color: color-mix(in oklab, var(--primary-color) 55%, var(--control-border));
+    transform: translateY(-1px);
+  }
+
+  &.active {
+    border-color: var(--primary-color);
+    background: var(--container-primary-bg);
+    color: var(--on-primary-container);
+  }
+}
+
+.aosp-orb-svg {
+  width: 32px !important;
+  height: 32px !important;
+  flex-basis: 32px !important;
+}
+
+.aosp-orb-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.theme-option.dynamic-option {
+  border-style: dashed;
+
+  &.active {
+    border-style: solid;
   }
 }
 
@@ -245,7 +409,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 }
 
 .theme-auto-text {
@@ -277,7 +441,7 @@
   padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1px solid color-mix(in oklab, var(--primary-color) 32%, var(--card-border-color));
-  background: color-mix(in oklab, var(--primary-container) 42%, var(--surface-card));
+  background: color-mix(in oklab, var(--container-primary-bg) 48%, var(--surface-card-control-bg));
 }
 
 .schedule-time-fields {
@@ -318,7 +482,7 @@
   align-items: center;
   padding: 4px 11px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-size: 0.78rem;
   font-weight: 600;
@@ -368,7 +532,7 @@
   margin-top: 4px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-size: 0.7rem;
   font-weight: 600;
@@ -376,6 +540,7 @@
 
 .theme-option {
   min-width: 132px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
@@ -398,7 +563,7 @@
 
   &.active {
     border-color: var(--primary-color);
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
 
     .theme-name {
@@ -414,9 +579,9 @@
 }
 
 .custom-palette-toggle {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   padding: 0;
   border: 1px dashed color-mix(in oklab, var(--primary-color) 55%, var(--control-border));
   border-radius: var(--radius-md);
@@ -428,7 +593,7 @@
   transition: background-color var(--motion-fast) var(--motion-standard), border-color var(--motion-fast) var(--motion-standard);
 
   &:hover {
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     border-style: solid;
   }
 }
@@ -444,7 +609,7 @@
   padding: 16px;
   border: 1px solid var(--card-border-color);
   border-radius: var(--radius-md);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   display: grid;
   gap: 12px;
   max-width: 720px;
@@ -464,7 +629,7 @@
   padding: 6px 11px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
 
@@ -522,7 +687,7 @@
   padding: 6px 10px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
   font-family: var(--ui-font-mono);
@@ -609,7 +774,7 @@
 
   &.active {
     border-color: var(--primary-color);
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
     font-weight: 600;
   }
@@ -668,7 +833,7 @@
   :deep(.p-inputtext),
   :deep(.p-inputnumber-input) {
     width: 100%;
-    background: var(--settings-input-bg) !important;
+    background: var(--input-surface-bg) !important;
     color: var(--settings-input-text) !important;
     caret-color: var(--settings-input-text);
   }
@@ -712,7 +877,7 @@
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
   font-family: var(--ui-font-mono);
@@ -733,7 +898,7 @@
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: color-mix(in oklab, var(--settings-input-bg) var(--surface-control-alpha, 100%), transparent);
   color: var(--settings-input-text);
   caret-color: var(--settings-input-text);
   font-family: inherit;
@@ -766,7 +931,7 @@
   border: 1px solid var(--card-border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--surface-100);
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
 }
 
 .stat-row {
@@ -829,7 +994,7 @@
   padding: 12px 16px;
   border: 1px solid var(--card-border-color);
   border-radius: var(--radius-md);
-  background: var(--surface-100);
+  background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color);
   text-decoration: none;
   display: flex;
@@ -841,7 +1006,7 @@
 
   &:hover {
     border-color: var(--primary-color);
-    background: var(--surface-card);
+    background: var(--surface-card-control-bg);
   }
 }
 

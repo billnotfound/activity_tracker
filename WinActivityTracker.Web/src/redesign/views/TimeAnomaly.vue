@@ -344,7 +344,7 @@ onMounted(load)
   padding: 12px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 
   span {
     font-size: 0.8rem;
@@ -369,7 +369,7 @@ onMounted(load)
   padding: 12px 16px;
   border-radius: var(--radius-md);
   border: 1px solid color-mix(in oklab, var(--success-color) 36%, transparent);
-  background: color-mix(in oklab, var(--success-color) 10%, var(--surface-card));
+  background: color-mix(in oklab, var(--success-color) 10%, var(--surface-card-control-bg));
   color: var(--text-color);
   display: flex;
   align-items: center;
@@ -379,9 +379,9 @@ onMounted(load)
   > div { display: grid; gap: 3px; }
   b { font-size: 0.92rem; }
   span { color: var(--text-color-secondary); font-size: 0.8rem; }
-  &.unavailable { border-color: var(--card-border-color); background: var(--surface-100); }
+  &.unavailable { border-color: var(--card-border-color); background: var(--surface-panel-bg); }
   &.unavailable > svg { color: var(--text-color-secondary); }
-  &.problem { border-color: color-mix(in oklab, var(--warning-color) 40%, transparent); background: color-mix(in oklab, var(--warning-color) 10%, var(--surface-card)); }
+  &.problem { border-color: color-mix(in oklab, var(--warning-color) 40%, transparent); background: color-mix(in oklab, var(--warning-color) 10%, var(--surface-card-control-bg)); }
   &.problem > svg { color: var(--warning-color); }
 }
 
@@ -392,7 +392,7 @@ onMounted(load)
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
   margin-bottom: 12px;
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   transition: border-color var(--motion-fast) var(--motion-standard), box-shadow var(--motion-fast) var(--motion-standard);
 
   &:hover {
@@ -403,7 +403,7 @@ onMounted(load)
   .badge {
     padding: 3px 10px;
     border-radius: var(--radius-pill);
-    background: var(--surface-100);
+    background: var(--surface-panel-bg);
     font-size: 0.76rem;
     font-weight: 600;
     color: var(--text-color-secondary);
@@ -411,7 +411,7 @@ onMounted(load)
     &.badge-Suspicious,
     &.badge-Drift { background: color-mix(in oklab, var(--warning-color) 16%, transparent); color: var(--warning-color); }
     &.badge-Confirmed { background: color-mix(in oklab, var(--danger-color) 16%, transparent); color: var(--danger-color); }
-    &.badge-Pending { background: var(--secondary-container); color: var(--on-secondary-container); }
+    &.badge-Pending { background: var(--container-secondary-bg); color: var(--on-secondary-container); }
     &.badge-Applied { background: color-mix(in oklab, var(--success-color) 16%, transparent); color: var(--success-color); }
   }
 
@@ -444,7 +444,7 @@ onMounted(load)
   padding: 8px 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   color: var(--text-color);
   font: inherit;
   font-weight: 600;
@@ -477,7 +477,7 @@ onMounted(load)
 }
 .archive-row:last-child { border-bottom: 0; }
 .archive-row small { grid-column: 1 / -1; overflow-wrap: anywhere; }
-.archive-row .badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--surface-100); font-weight: 600; color: var(--text-color-secondary); }
+.archive-row .badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--surface-panel-bg); font-weight: 600; color: var(--text-color-secondary); }
 .archive-row .badge-Applied { background: color-mix(in oklab, var(--success-color) 16%, transparent); color: var(--success-color); }
 .archive-row button { justify-self: end; }
 .archive-expand-enter-active, .archive-expand-leave-active { transition: opacity 150ms ease, transform 180ms var(--motion-decel); transform-origin: top; }
@@ -495,7 +495,7 @@ onMounted(load)
   padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   display: grid;
   gap: 5px;
 
@@ -515,7 +515,7 @@ onMounted(load)
 
   &.after {
     border-color: color-mix(in oklab, var(--primary-color) 45%, var(--card-border-color));
-    background: color-mix(in oklab, var(--primary-container) 35%, var(--surface-100));
+    background: color-mix(in oklab, var(--container-primary-bg) 42%, var(--surface-panel-bg));
   }
 }
 
@@ -534,7 +534,7 @@ onMounted(load)
   width: 100%;
   border-radius: var(--radius-md);
   border: 1.5px dashed var(--control-border);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   cursor: pointer;
   display: grid;
   justify-items: center;
@@ -543,7 +543,7 @@ onMounted(load)
   transition: border-color var(--motion-fast) var(--motion-standard), background-color var(--motion-fast) var(--motion-standard);
 
   span { color: var(--text-color-secondary); }
-  &:hover { border-color: var(--primary-color); background: var(--surface-card); }
+  &:hover { border-color: var(--primary-color); background: var(--surface-card-control-bg); }
 }
 
 .manual-correction-link {
@@ -552,7 +552,7 @@ onMounted(load)
   padding: 7px 14px;
   border-radius: var(--radius-button);
   border: 1px solid color-mix(in oklab, var(--primary-color) 42%, var(--control-border));
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-weight: 500;
   cursor: pointer;

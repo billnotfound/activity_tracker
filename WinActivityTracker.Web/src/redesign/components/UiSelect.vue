@@ -62,7 +62,7 @@
             :aria-selected="isSelected(opt.value)"
             :disabled="opt.disabled"
             @pointerenter="!opt.disabled && (activeIndex = idx)"
-            @click="selectOption(opt)"
+            @click="selectOption(opt, $event)"
           >
             <span v-if="opt.icon" class="ui-select-option-icon" aria-hidden="true">
               <component :is="opt.icon" :size="16" />
@@ -220,11 +220,12 @@ function toggle() {
   else openMenu()
 }
 
-function selectOption(opt) {
+function selectOption(opt, event = null) {
   if (!opt || opt.disabled) return
   const changed = opt.value !== props.modelValue
+  const originEvent = event || triggerRef.value
   emit('update:modelValue', opt.value)
-  if (changed) emit('change', opt.value)
+  if (changed) emit('change', opt.value, originEvent)
   close()
   triggerRef.value?.focus()
 }
@@ -306,29 +307,29 @@ onUnmounted(close)
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border: 1px solid var(--control-border);
-  border-bottom-color: var(--control-border-bottom);
-  border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
-  color: var(--settings-input-text);
-  font-family: var(--ui-font-sans);
+  border: var(--frame-width, 1px) solid var(--control-border, var(--line, var(--border-color)));
+  border-bottom-color: var(--control-border-bottom, var(--line, var(--border-color)));
+  border-radius: var(--radius-control, 0px);
+  background: color-mix(in srgb, var(--settings-input-bg, var(--surface-card)) var(--surface-control-alpha, 100%), transparent);
+  color: var(--settings-input-text, var(--text-color));
+  font-family: var(--ui-font-sans, inherit);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--control-shadow);
+  box-shadow: var(--control-shadow, none);
   transition:
-    background-color var(--motion-fast) var(--motion-standard),
-    border-color var(--motion-fast) var(--motion-standard),
-    box-shadow var(--motion-fast) var(--motion-standard),
-    border-radius var(--motion-normal) var(--motion-standard);
+    background-color var(--motion-fast, 150ms) var(--motion-standard, ease),
+    border-color var(--motion-fast, 150ms) var(--motion-standard, ease),
+    box-shadow var(--motion-fast, 150ms) var(--motion-standard, ease),
+    border-radius var(--motion-normal, 220ms) var(--motion-standard, ease);
 
   &:hover:not(:disabled) {
-    background: var(--control-bg-hover);
-    border-color: color-mix(in oklab, var(--primary-color) 48%, var(--control-border));
+    background: var(--control-bg-hover, var(--surface-100));
+    border-color: color-mix(in srgb, var(--primary-color) 55%, var(--control-border, var(--line, var(--border-color))));
   }
 
   &:focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 2px solid var(--focus-ring, var(--primary-color));
     outline-offset: 2px;
   }
 
@@ -359,7 +360,7 @@ onUnmounted(close)
 
 .ui-select.open .ui-select-trigger {
   border-color: var(--primary-color);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg, color-mix(in srgb, var(--settings-input-bg, var(--surface-card)) var(--surface-control-alpha, 100%), transparent));
 }
 
 .ui-select-trigger-main {
@@ -418,8 +419,7 @@ onUnmounted(close)
 </style>
 
 <style lang="scss">
-html[data-ui-style='fluent'] .ui-select.open .ui-select-trigger,
-:root:not([data-ui-style]) .ui-select.open .ui-select-trigger {
+html[data-ui-style='fluent'] .ui-select.open .ui-select-trigger {
   box-shadow: inset 0 -2px 0 0 var(--primary-color);
 }
 
@@ -431,19 +431,19 @@ html[data-ui-style='md3'] .ui-select.open .ui-select-trigger {
   position: fixed;
   z-index: 3600;
   padding: 5px;
-  border: var(--flyout-border);
-  border-radius: var(--radius-md);
-  background-color: var(--flyout-bg);
+  border: var(--flyout-border, var(--frame-width, 2px) solid var(--line-strong, var(--border-color)));
+  border-radius: var(--radius-md, 0px);
+  background-color: var(--flyout-bg, color-mix(in srgb, var(--surface-card) var(--surface-flyout-alpha, 100%), transparent));
   background-image: var(--card-acrylic-noise, none);
   background-size: 128px 128px;
-  backdrop-filter: var(--flyout-blur);
+  backdrop-filter: var(--flyout-blur, var(--surface-flyout-blur, none));
   color: var(--text-color);
-  box-shadow: var(--flyout-shadow);
+  box-shadow: var(--flyout-shadow, 4px 4px 0 color-mix(in srgb, var(--primary-color) 65%, transparent));
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
   gap: 2px;
-  font-family: var(--ui-font-sans);
+  font-family: var(--ui-font-sans, inherit);
 }
 
 .ui-select-option {
@@ -452,7 +452,7 @@ html[data-ui-style='md3'] .ui-select.open .ui-select-trigger {
   min-height: 36px;
   padding: 7px 11px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-sm, 0px);
   background: transparent;
   color: var(--text-color);
   font-family: inherit;
@@ -465,21 +465,21 @@ html[data-ui-style='md3'] .ui-select.open .ui-select-trigger {
   align-items: center;
   gap: 9px;
   transition:
-    background-color var(--motion-fast) var(--motion-standard),
-    color var(--motion-fast) var(--motion-standard);
+    background-color var(--motion-fast, 150ms) var(--motion-standard, ease),
+    color var(--motion-fast, 150ms) var(--motion-standard, ease);
 
   &.highlighted:not(:disabled),
   &:hover:not(:disabled) {
-    background: var(--state-hover);
+    background: var(--state-hover, var(--surface-100));
   }
 
   &.selected {
-    background: var(--primary-container);
-    color: var(--on-primary-container);
+    background: var(--container-primary-bg, color-mix(in srgb, var(--primary-color) 16%, transparent));
+    color: var(--on-primary-container, var(--text-color));
     font-weight: 600;
 
     .ui-select-option-icon {
-      color: var(--on-primary-container);
+      color: var(--on-primary-container, var(--primary-color));
     }
 
     .ui-select-option-sub {
@@ -507,12 +507,11 @@ html[data-ui-style='md3'] .ui-select.open .ui-select-trigger {
 }
 
 // Fluent 2 left vertical accent indicator pill on the selected item
-html[data-ui-style='fluent'] .ui-select-option,
-:root:not([data-ui-style]) .ui-select-option {
+html[data-ui-style='fluent'] .ui-select-option {
   padding-inline-start: 14px;
 
   &.selected {
-    background: color-mix(in oklab, var(--primary-container) 78%, var(--state-hover));
+    background: color-mix(in oklab, var(--container-primary-bg) 78%, var(--state-hover));
 
     &::before {
       content: '';

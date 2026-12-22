@@ -7,8 +7,10 @@
 //
 // To change theme colors, edit theme.config.js — no rebuild needed.
 import { useActivityDay } from './useActivityDay.js'
+import { useBackground } from './useBackground.js'
+import { extractRippleOrigin, runThemeRipple } from '../utils/themeRipple.js'
 import { activityDayStart, summaryQuery } from '../utils/activityDay.js'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import {
   THEMES,
   STATUS_COLORS,
@@ -17,6 +19,13 @@ import {
 } from '../styles/theme.config.js'
 
 const STORAGE_KEY = 'theme-settings'
+const POLARITY_SWITCH_DELAY_MS = 500
+const bg = useBackground()
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined'
+    && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+}
 
 // ---------- shared reactive state ----------
 const isDark = ref(false)
@@ -55,19 +64,88 @@ if (typeof window !== 'undefined') {
 }
 
 // ---------- derived ----------
-const activeThemeId = computed(() =>
-  isDark.value ? darkTheme.value : lightTheme.value
-)
+const appliedIsDark = ref(isDark.value)
+const themeRevision = ref(0)
+let polarityTimer = null
+let pendingRippleOrigin = null
+
+function wallpaperThemeDefinition(mode) {
+  const isDarkTheme = mode === 'dark'
+  const slotKey = bg.separateWallpapers.value ? mode : 'shared'
+  const slot = bg.getSlotState(slotKey)
+  if (!slot.hasWallpaper || !slot.candidates.length) return null
+  const idx = Math.max(0, Math.min(slot.candidates.length - 1, slot.selectedSeedIndex || 0))
+  const cand = slot.candidates[idx] || slot.candidates[0]
+  if (!cand) return null
+  const scheme = isDarkTheme ? cand.dark : cand.light
+  if (!scheme) return null
+  const neutral = isDarkTheme
+    ? {
+        'surface-ground': '#000000', 'surface-card': '#101010',
+        'surface-100': '#181818', 'surface-200': '#2B2B2B',
+        'surface-300': '#424242', 'surface-400': '#A0A0A0',
+        'text-color': '#FFFFFF', 'border-color': '#666666',
+      }
+    : {
+        'surface-ground': '#FFFFFF', 'surface-card': '#FFFFFF',
+        'surface-100': '#F5F5F5', 'surface-200': '#E5E5E5',
+        'surface-300': '#CCCCCC', 'surface-400': '#777777',
+        'text-color': '#000000', 'border-color': '#000000',
+      }
+  return {
+    id: `wallpaper-${mode}`,
+    name: 'Wallpaper',
+    description: '',
+    isDark: isDarkTheme,
+    isWallpaperTheme: true,
+    orbColors: isDarkTheme
+      ? (cand.orbDark || cand.darkSwatches)
+      : (cand.orbLight || cand.swatches),
+    colors: {
+      'primary-color': scheme['primary-color'],
+      'secondary-color': scheme['secondary-color'],
+      'accent-color': scheme['accent-color'],
+      'primary-container': scheme['primary-container'],
+      'on-primary-container': scheme['on-primary-container'],
+      'secondary-container': scheme['secondary-container'],
+      'on-secondary-container': scheme['on-secondary-container'],
+      ...neutral,
+    },
+  }
+}
 
 const availableThemes = computed(() => {
-  const result = { ...THEMES }
+  const result = {}
+  const wpLight = wallpaperThemeDefinition('light')
+  const wpDark = wallpaperThemeDefinition('dark')
+  if (wpLight) result['wallpaper-light'] = wpLight
+  if (wpDark) result['wallpaper-dark'] = wpDark
+  Object.assign(result, THEMES)
   if (customThemes.value.light) result['custom-light'] = customThemeDefinition('light', customThemes.value.light)
   if (customThemes.value.dark) result['custom-dark'] = customThemeDefinition('dark', customThemes.value.dark)
   return result
 })
 
+const effectiveLightThemeId = computed(() => {
+  if (lightTheme.value === 'wallpaper-light' && !availableThemes.value['wallpaper-light']) {
+    return DEFAULT_LIGHT_THEME
+  }
+  return availableThemes.value[lightTheme.value] ? lightTheme.value : DEFAULT_LIGHT_THEME
+})
+
+const effectiveDarkThemeId = computed(() => {
+  if (darkTheme.value === 'wallpaper-dark' && !availableThemes.value['wallpaper-dark']) {
+    return DEFAULT_DARK_THEME
+  }
+  return availableThemes.value[darkTheme.value] ? darkTheme.value : DEFAULT_DARK_THEME
+})
+
+const activeThemeId = computed(() =>
+  appliedIsDark.value ? effectiveDarkThemeId.value : effectiveLightThemeId.value
+)
+
 const activeTheme = computed(() =>
-  availableThemes.value[activeThemeId.value] ?? THEMES[DEFAULT_LIGHT_THEME]
+  availableThemes.value[activeThemeId.value] ?? THEMES[appliedIsDark.value ? DEFAULT_DARK_THEME : DEFAULT_LIGHT_THEME]
 )
 
 // ---------- core: write CSS vars to :root ----------
@@ -75,6 +153,11 @@ let prevThemeId = null
 
 function applyTheme() {
   if (typeof document === 'undefined') return
+
+  const targetPolarity = appliedIsDark.value ? 'dark' : 'light'
+  if (bg.activePolarity.value !== targetPolarity) {
+    bg.activePolarity.value = targetPolarity
+  }
 
   const theme = activeTheme.value
   const root = document.documentElement
@@ -113,6 +196,14 @@ function applyTheme() {
   }
   for (const [key, value] of Object.entries(tokens)) root.style.setProperty(`--${key}`, value)
 
+  bg.applyBackgroundVars({
+    isDark: Boolean(theme.isDark),
+    cardHex: theme.colors['surface-card'],
+    baseTextHex: theme.colors['text-color'],
+    baseSecondaryHex: tokens['text-color-secondary'],
+    primaryHex: root.style.getPropertyValue('--primary-color').trim(),
+  })
+  themeRevision.value += 1
 }
 
 function parseHex(color) {
@@ -160,13 +251,80 @@ function saveSettings() {
   }))
 }
 
-// Re-apply whenever any input changes.
-// No deep: true — overrides.value is replaced (not mutated) on every
-// setOverride, so a shallow watch catches the change.
-watch([isDark, lightTheme, darkTheme, overrides, customThemes], () => {
+// Independent delayed light <-> dark switch (500ms, never bound to animation events).
+// When actively triggered by user click, reveals the new polarity via a circular ripple.
+watch(isDark, (nextDark) => {
+  saveSettings()
+  if (polarityTimer) {
+    clearTimeout(polarityTimer)
+    polarityTimer = null
+  }
+  if (nextDark === appliedIsDark.value) {
+    pendingRippleOrigin = null
+    return
+  }
+  if (prefersReducedMotion()) {
+    pendingRippleOrigin = null
+    appliedIsDark.value = nextDark
+    applyTheme()
+    return
+  }
+  const capturedOrigin = pendingRippleOrigin
+  pendingRippleOrigin = null
+  polarityTimer = setTimeout(() => {
+    polarityTimer = null
+    runThemeRipple(capturedOrigin, async () => {
+      appliedIsDark.value = isDark.value
+      applyTheme()
+      await nextTick()
+    })
+  }, POLARITY_SWITCH_DELAY_MS)
+})
+
+// Re-apply immediately for palette/override/wallpaper changes within the same polarity.
+watch([lightTheme, darkTheme, overrides, customThemes], () => {
   applyTheme()
   saveSettings()
 })
+
+watch(
+  [
+    bg.separateWallpapers,
+    bg.hasWallpaper,
+    bg.extractedPalette,
+    bg.selectedSeedIndex,
+    () => bg.slots.shared.hasWallpaper,
+    () => bg.slots.shared.extractedPalette,
+    () => bg.slots.shared.selectedSeedIndex,
+    () => bg.slots.light.hasWallpaper,
+    () => bg.slots.light.extractedPalette,
+    () => bg.slots.light.selectedSeedIndex,
+    () => bg.slots.dark.hasWallpaper,
+    () => bg.slots.dark.extractedPalette,
+    () => bg.slots.dark.selectedSeedIndex,
+  ],
+  () => {
+    applyTheme()
+  }
+)
+
+watch(
+  () => bg.wallpaperColorApplyRequest.value.seq,
+  (seq) => {
+    if (!seq) return
+    const slotKey = bg.wallpaperColorApplyRequest.value.slotKey || 'shared'
+    autoColor.value = false
+    overrides.value = {}
+    if (slotKey === 'light') {
+      lightTheme.value = 'wallpaper-light'
+    } else if (slotKey === 'dark') {
+      darkTheme.value = 'wallpaper-dark'
+    } else {
+      lightTheme.value = 'wallpaper-light'
+      darkTheme.value = 'wallpaper-dark'
+    }
+  }
+)
 
 watch([autoColor, pageTransition], saveSettings)
 
@@ -262,7 +420,10 @@ function hasDistinctColors(colors) {
 }
 
 export function useTheme() {
-  const toggleDark = () => { isDark.value = !isDark.value }
+  const toggleDark = (eventOrOrigin = null) => {
+    pendingRippleOrigin = extractRippleOrigin(eventOrOrigin)
+    isDark.value = !isDark.value
+  }
 
   const setLightTheme = (id) => {
     const selected = availableThemes.value[id]
@@ -381,12 +542,30 @@ export function useTheme() {
       if (revision === autoRevision && autoColor.value) await applyAutoColor(palettes, revision)
     } catch (e) { if (e.name !== 'AbortError' && revision === autoRevision) autoColorStatus.value = 'error' }
   }
+  const enableWallpaperDynamicColor = (seedIndex = null, targetSlot = null) => {
+    autoColor.value = false
+    overrides.value = {}
+    if (typeof seedIndex === 'number') {
+      bg.setSelectedSeedIndex(seedIndex, targetSlot)
+    }
+    if (targetSlot === 'light') {
+      lightTheme.value = 'wallpaper-light'
+    } else if (targetSlot === 'dark') {
+      darkTheme.value = 'wallpaper-dark'
+    } else {
+      lightTheme.value = 'wallpaper-light'
+      darkTheme.value = 'wallpaper-dark'
+    }
+  }
+
   return {
     autoColorStatus, refreshAutoColor,
     // state
     isDark,
-    lightTheme,
-    darkTheme,
+    appliedIsDark,
+    themeRevision,
+    lightTheme: effectiveLightThemeId,
+    darkTheme: effectiveDarkThemeId,
     colorScheme,           // legacy alias for lightTheme
     activeThemeId,
     activeTheme,
@@ -400,6 +579,7 @@ export function useTheme() {
     toggleDark,
     setLightTheme,
     setDarkTheme,
+    enableWallpaperDynamicColor,
     setColorScheme,        // legacy
     setAutoColor,
     setPageTransition,

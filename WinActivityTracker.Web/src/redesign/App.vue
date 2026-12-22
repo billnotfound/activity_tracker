@@ -3,6 +3,8 @@
 -->
 <template>
   <div id="app" class="app-shell">
+    <WallpaperBackdrop />
+
     <header class="app-header">
       <div class="header-container">
         <router-link to="/" class="brand-link" aria-label="WinActivityTracker">
@@ -12,42 +14,53 @@
           <span class="brand-text">Activity Tracker</span>
         </router-link>
 
-        <nav ref="navMenuRef" class="header-nav" aria-label="Primary">
-          <div class="nav-sliding-frame" :style="navFrameStyle" aria-hidden="true"></div>
+        <nav
+          ref="navMenuRef"
+          class="header-nav"
+          aria-label="Primary"
+          @pointermove="onNavMouseMove"
+          @pointerleave="onNavMouseLeave"
+        >
+          <div class="nav-hover-frame" :class="{ visible: navHovered && !navHoveredIsActive }" :style="navHoverStyle" aria-hidden="true"></div>
+          <div class="nav-sliding-frame" :class="{ attracted: navHoveredIsActive }" :style="navFrameStyle" aria-hidden="true"></div>
           <router-link
             class="nav-item"
             to="/"
             :class="{ active: $route.path === '/' }"
             :aria-current="$route.path === '/' ? 'page' : undefined"
+            @pointerenter="pageTransitionRef?.preloadRoute('/')"
           >
             <LayoutDashboard :size="17" aria-hidden="true" class="nav-icon" />
-            <span>{{ t('nav.dashboard') }}</span>
+            <span class="nav-label" :data-label="t('nav.dashboard')">{{ t('nav.dashboard') }}</span>
           </router-link>
           <router-link
             class="nav-item"
             to="/history"
             :class="{ active: $route.path === '/history' }"
             :aria-current="$route.path === '/history' ? 'page' : undefined"
+            @pointerenter="pageTransitionRef?.preloadRoute('/history')"
           >
             <History :size="17" aria-hidden="true" class="nav-icon" />
-            <span>{{ t('nav.history') }}</span>
+            <span class="nav-label" :data-label="t('nav.history')">{{ t('nav.history') }}</span>
           </router-link>
           <router-link
             class="nav-item"
             to="/settings"
             :class="{ active: $route.path === '/settings' }"
             :aria-current="$route.path === '/settings' ? 'page' : undefined"
+            @pointerenter="pageTransitionRef?.preloadRoute('/settings')"
           >
             <Settings :size="17" aria-hidden="true" class="nav-icon" />
-            <span>{{ t('nav.settings') }}</span>
+            <span class="nav-label" :data-label="t('nav.settings')">{{ t('nav.settings') }}</span>
           </router-link>
         </nav>
 
         <div class="header-actions">
+          <AppUpdateNotice variant="nav" />
           <button
             type="button"
             class="theme-toggle"
-            @click="toggleDark"
+            @click="toggleDark($event)"
             :title="isDark ? t('app.lightMode') : t('app.darkMode')"
             :aria-label="isDark ? t('app.lightMode') : t('app.darkMode')"
             :aria-pressed="isDark"
@@ -64,7 +77,15 @@
     <main class="main-content memphis-background">
       <div class="page-container">
         <router-view v-slot="{ Component, route: viewRoute }">
-          <PageTransition v-if="Component" :component="Component" :route-key="viewRoute.path" :page-transition="pageTransition" />
+          <PageTransition
+            v-if="Component"
+            ref="pageTransitionRef"
+            :component="Component"
+            :route-key="viewRoute.path"
+            :page-transition="pageTransition"
+            :preloaders="routePreloaders"
+            :motion-style="uiStyle"
+          />
         </router-view>
       </div>
     </main>
@@ -80,19 +101,39 @@ import { useSelectionFrame } from '../composables/useSelectionFrame.js'
 import { useRoute } from 'vue-router'
 import { watch, computed, ref, nextTick } from 'vue'
 import PageTransition from '../components/PageTransition.vue'
+import WallpaperBackdrop from '../components/WallpaperBackdrop.vue'
+import AppUpdateNotice from '../components/AppUpdateNotice.vue'
 import DatabaseUnlock from '../components/DatabaseUnlock.vue'
 import { Sun, Moon, LayoutDashboard, History, Settings } from '@lucide/vue'
 import timerIconRaw from '../ico/timer.svg?raw'
 import settingsIconRaw from '../ico/settings.svg?raw'
 
 const { t, locale } = useI18n()
-const { uiStyle, isDark, toggleDark, activeTheme, overrides, pageTransition } = useTheme()
+const { uiStyle, isDark, appliedIsDark, themeRevision, toggleDark, activeTheme, overrides, pageTransition } = useTheme()
 const route = useRoute()
 const navMenuRef = ref(null)
-const { style: navFrameStyle, reset: updateNavFrame } = useSelectionFrame(navMenuRef, '.nav-item', '.nav-item.active')
+const pageTransitionRef = ref(null)
+const {
+  activeStyle: navFrameStyle,
+  hoverStyle: navHoverStyle,
+  hovered: navHovered,
+  hoveredIsActive: navHoveredIsActive,
+  hover: onNavMouseMove,
+  reset: onNavMouseLeave,
+  syncActive: updateNavFrame,
+} = useSelectionFrame(navMenuRef, '.nav-item', '.nav-item.active', { magnetX: 3.5, magnetY: 1.5 })
+
+const routePreloaders = {
+  '/': () => import('./views/Dashboard.vue'),
+  '/history': () => import('./views/History.vue'),
+  '/settings': () => import('./views/Settings.vue'),
+}
 
 watch([() => route.path, locale, uiStyle], () => {
-  nextTick(updateNavFrame)
+  nextTick(() => {
+    updateNavFrame()
+    requestAnimationFrame(updateNavFrame)
+  })
 })
 
 const brandIconRaw = computed(() => {
@@ -122,7 +163,7 @@ function updateFavicon(path) {
   }
 }
 
-watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
+watch([() => route.path, appliedIsDark, themeRevision, activeTheme, uiStyle, overrides], () => {
   updateFavicon(route.path)
 }, { immediate: true, flush: 'post' })
 </script>
@@ -145,13 +186,14 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
   margin-inline: auto;
   padding-inline: 24px;
   min-height: var(--navbar-height);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand-link {
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -171,7 +213,7 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
   width: 34px;
   height: 34px;
   border-radius: var(--radius-control);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   display: grid;
   place-items: center;
@@ -201,10 +243,38 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
 }
 
 .header-nav {
+  justify-self: center;
   position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.nav-hover-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-control);
+  background: var(--state-hover);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    left 320ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    top 320ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    width 290ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    height 290ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    opacity 180ms ease,
+    border-radius var(--motion-normal) var(--motion-standard);
+
+  &:not(.visible) {
+    opacity: 0 !important;
+  }
+
+  &.visible {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  }
 }
 
 .nav-sliding-frame {
@@ -216,11 +286,31 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
   pointer-events: none;
   z-index: 0;
   transition:
-    left 260ms var(--motion-decel),
-    top 260ms var(--motion-decel),
-    width 260ms var(--motion-decel),
-    height 260ms var(--motion-decel),
+    left 340ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    top 340ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    width 300ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    height 300ms cubic-bezier(0.22, 0.72, 0.18, 1),
+    transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
     border-radius var(--motion-normal) var(--motion-standard);
+
+  &.attracted {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  }
+}
+
+.nav-label {
+  display: inline-grid;
+  align-items: center;
+
+  &::after {
+    content: attr(data-label);
+    font-weight: 600;
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
 }
 
 .nav-item {
@@ -237,13 +327,13 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
   font-size: 0.9rem;
   white-space: nowrap;
   transition:
-    background-color var(--motion-fast) var(--motion-standard),
+    transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
     color var(--motion-fast) var(--motion-standard),
     border-radius var(--motion-normal) var(--motion-standard);
 
-  &:hover:not(.active) {
-    background: var(--state-hover);
+  &[data-frame-hovered='true'] {
     color: var(--text-color);
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
   }
 
   &.active {
@@ -253,6 +343,7 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
 }
 
 .header-actions {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -318,7 +409,9 @@ watch([() => route.path, isDark, activeTheme, uiStyle, overrides], () => {
 
 @media (max-width: 820px) {
   .header-container {
+    display: flex;
     flex-wrap: wrap;
+    justify-content: space-between;
     padding: 10px 16px;
     gap: 10px;
   }

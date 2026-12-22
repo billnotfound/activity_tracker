@@ -192,8 +192,9 @@
       </MemphisCard>
     </div>
 
-    <ProgramUsageDialog v-model:visible="usageVisible" :process="selectedProcess" :title-scope="contextSource === 'title'" :range-start="actionRange.start" :range-end="actionRange.end" :programs="summary || []" />
+    <ProgramUsageDialog v-if="usageVisible" v-model:visible="usageVisible" :process="selectedProcess" :title-scope="contextSource === 'title'" :range-start="actionRange.start" :range-end="actionRange.end" :programs="summary || []" />
     <ProcessActionDrawer
+      v-if="actionDrawerVisible"
       v-model:visible="actionDrawerVisible"
       :process="selectedProcess"
       :range-start="actionRange.start"
@@ -209,6 +210,7 @@
       @return-to-menu="reopenContextMenu"
     />
     <ProcessContextMenu
+      v-if="contextMenuVisible"
       :visible="contextMenuVisible"
       @update:visible="setContextMenuVisible"
       :page="contextSource === 'title' ? 'title' : 'dashboard'"
@@ -224,6 +226,7 @@
       @tags-saved="loadSummary"
     />
     <MediaJumpMenu
+      v-if="mediaMenuVisible"
       v-model:visible="mediaMenuVisible"
       :item="selectedMedia"
       :x="mediaMenuPoint.x"
@@ -236,13 +239,13 @@
 <script setup>
 import { useActivityDay } from '../../composables/useActivityDay.js'
 import { activityDayLabel, activityBounds, summaryQuery } from '../../utils/activityDay.js'
-import ProgramUsageDialog from '../components/ProgramUsageDialog.vue'
-import { ref, inject, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
+import { ref, inject, onMounted, onUnmounted, computed, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { fmtShortDur, parseUtcTs, toLocalDatetimeString } from '../../utils/time.js'
 import { mergeByProcessName } from '../../utils/process.js'
 import { useI18n } from '../../i18n/index.js'
 import { useTheme } from '../composables/useTheme.js'
+import { useBackground } from '../../composables/useBackground.js'
 import { useDashboardPeriod } from '../../composables/useDashboardPeriod.js'
 import { echarts } from '../../utils/echartsInit.js'
 import { harmonizeChartColor } from '../../utils/chart.js'
@@ -251,15 +254,19 @@ import { escapeHtml } from '../../utils/html.js'
 import { configWriteHeaders, ensureConfigWriteSucceeded } from '../../utils/configVersion.js'
 import MemphisCard from '../../components/MemphisCard.vue'
 import DatePickerPopover from '../components/DatePickerPopover.vue'
-import ProcessActionDrawer from '../components/ProcessActionDrawer.vue'
 import { chartTooltip, useChartTooltipAvoidance } from '../../utils/chartTooltip.js'
-import ProcessContextMenu from '../components/ProcessContextMenu.vue'
-import MediaJumpMenu from '../components/MediaJumpMenu.vue'
 import { ArrowLeft, Clock, Layers, LoaderCircle, Monitor, Music, Play, Pause, X } from '@lucide/vue'
 
+const ProgramUsageDialog = defineAsyncComponent(() => import('../components/ProgramUsageDialog.vue'))
+const ProcessActionDrawer = defineAsyncComponent(() => import('../components/ProcessActionDrawer.vue'))
+const ProcessContextMenu = defineAsyncComponent(() => import('../components/ProcessContextMenu.vue'))
+const MediaJumpMenu = defineAsyncComponent(() => import('../components/MediaJumpMenu.vue'))
+
 const apiBase = inject('apiBase')
+const pageActive = inject('pageActive', ref(true))
 const { t } = useI18n()
-const { isDark, uiStyle, activeThemeId, overrides } = useTheme()
+const { appliedIsDark: isDark, uiStyle, themeRevision } = useTheme()
+const { backgroundRevision } = useBackground()
 const { effectiveDayStart } = useActivityDay()
 const todayLabel = () => activityDayLabel(new Date(), effectiveDayStart.value)
 function summaryUrl(from, to = from) {
@@ -637,7 +644,7 @@ function startPolling() {
 
 function schedulePolling() {
   stopPolling()
-  if (document.hidden || abortController.signal.aborted) return
+  if (document.hidden || !pageActive.value || abortController.signal.aborted) return
   const generation = pollingGeneration
   if (period.value === 'today' && pickDate.value === todayLabel()) {
     timer = setTimeout(async () => {
@@ -665,7 +672,7 @@ function stopPolling() {
 }
 
 function handleVisibility() {
-  if (document.hidden) {
+  if (document.hidden || !pageActive.value) {
     stopPolling()
     activeSummaryController?.abort()
     loadId++
@@ -715,41 +722,51 @@ onMounted(async () => {
   window.addEventListener('resize', handleResize)
   document.addEventListener('visibilitychange', handleVisibility)
   calendarTimer = setInterval(() => {
-    if (!document.hidden) refreshCalendar()
+    if (!document.hidden && pageActive.value) refreshCalendar()
   }, 60_000)
-  try {
-    const r = await fetch(`${apiBase}/api/settings`, { signal: abortController.signal })
-    if (r.ok) {
-      const s = await r.json()
-      mergeSameProcess.value = s.mergeSameProcessSwitches ?? true
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error('Failed to load settings:', e)
-  }
-  if (abortController.signal.aborted) return
-  await loadSummary()
-  if (abortController.signal.aborted) return
-  schedulePolling()
 
-  // Fetch earliest record to constrain date wheels
-  try {
-    const r = await fetch(`${apiBase}/api/db/stats`, { signal: abortController.signal })
-    if (r.ok) {
-      const stats = await r.json()
-      if (stats.oldestRecord) {
+  const settingsPromise = fetch(`${apiBase}/api/settings`, { signal: abortController.signal })
+    .then(r => r.ok ? r.json() : null)
+    .then(s => { if (s) mergeSameProcess.value = s.mergeSameProcessSwitches ?? true })
+    .catch(e => { if (e.name !== 'AbortError') console.error('Failed to load settings:', e) })
+
+  const statsPromise = fetch(`${apiBase}/api/db/stats`, { signal: abortController.signal })
+    .then(r => r.ok ? r.json() : null)
+    .then(stats => {
+      if (stats?.oldestRecord) {
         earliestDate.value = new Date(`${activityDayLabel(parseUtcTs(stats.oldestRecord), effectiveDayStart.value)}T00:00:00`)
       }
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error('Failed to fetch DB stats:', e)
-  }
+    })
+    .catch(e => { if (e.name !== 'AbortError') console.error('Failed to fetch DB stats:', e) })
+
+  await Promise.all([settingsPromise, loadSummary()])
+  if (abortController.signal.aborted) return
+  if (pageActive.value) schedulePolling()
+  await statsPromise
 
   // Position the sliding frame on the initially active button
   if (!abortController.signal.aborted) updateFrame()
 })
 
-// Watch for theme or design-system changes and re-render charts
-watch([isDark, activeThemeId, uiStyle, overrides], async () => {
+// Pause polling while preloaded/inactive; resume and resize cleanly on activation
+watch(pageActive, async (active) => {
+  if (!active) {
+    stopPolling()
+    activeSummaryController?.abort()
+    loadId++
+    return
+  }
+  await nextTick()
+  updateFrame()
+  focusChart?.resize()
+  pieChart?.resize()
+  tagPieChart?.resize()
+  if (initialRenderReady.value) startPolling()
+})
+
+// Watch applied theme and background/transparency commits so ECharts redraws
+// with updated adaptive text colors, halos, and surface tokens.
+watch([themeRevision, backgroundRevision], async () => {
   await nextTick()
   updateFrame()
   if (focusChart && summary.value && summary.value.length > 0) {
@@ -843,8 +860,10 @@ async function loadSummary() {
   const myLoadId = ++loadId
   await Promise.all([fetchSummary(myLoadId, signal), fetchMedia(myLoadId, signal)])
   if (myLoadId !== loadId) return
-  if (summary.value) await renderPieChart(summary.value)
-  await renderTagPieChart(tagDurations.value)
+  await Promise.all([
+    summary.value ? renderPieChart(summary.value) : Promise.resolve(),
+    renderTagPieChart(tagDurations.value),
+  ])
   if (myLoadId === loadId) initialRenderReady.value = true
 }
 
@@ -1111,6 +1130,8 @@ async function renderCharts(data) {
   const surface200 = cs.getPropertyValue('--surface-200').trim()
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const fontSans = cs.getPropertyValue('--ui-font-sans').trim() || 'sans-serif'
+  const textStrokeColor = cs.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(cs.getPropertyValue('--chart-text-stroke-width')) || 0
   const isMd3 = uiStyle.value === 'md3'
   const barRadius = isMd3 ? [10, 10, 0, 0] : [4, 4, 0, 0]
 
@@ -1171,8 +1192,21 @@ async function renderCharts(data) {
     yAxis: {
       type: 'value',
       name: t('dashboard.chart.durationAxis'),
-      nameTextStyle: { color: textSecondary, fontWeight: 500, fontFamily: fontSans, fontSize: 12 },
-      axisLabel: { color: textSecondary, fontFamily: fontSans, fontSize: 12 },
+      nameTextStyle: {
+        color: textSecondary,
+        fontWeight: 500,
+        fontFamily: fontSans,
+        fontSize: 12,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
+      axisLabel: {
+        color: textSecondary,
+        fontFamily: fontSans,
+        fontSize: 12,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { lineStyle: { type: 'dashed', color: surface200 } },
@@ -1227,6 +1261,8 @@ async function renderPieChart(data) {
   const surfaceCard = cs.getPropertyValue('--surface-card').trim()
   const surface300 = cs.getPropertyValue('--surface-300').trim()
   const fontSans = cs.getPropertyValue('--ui-font-sans').trim() || 'sans-serif'
+  const textStrokeColor = cs.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(cs.getPropertyValue('--chart-text-stroke-width')) || 0
   const pieRadius = uiStyle.value === 'md3' ? 8 : 4
 
   const [fromDate, toDate] = periodRange()
@@ -1413,6 +1449,8 @@ async function renderTagPieChart(items) {
   const borderColor = cs.getPropertyValue('--border-color').trim()
   const surface300 = cs.getPropertyValue('--surface-300').trim()
   const fontSans = cs.getPropertyValue('--ui-font-sans').trim() || 'sans-serif'
+  const textStrokeColor = cs.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(cs.getPropertyValue('--chart-text-stroke-width')) || 0
   const pieRadius = uiStyle.value === 'md3' ? 8 : 4
   let chartData
 
@@ -1520,7 +1558,13 @@ async function renderTagPieChart(items) {
       icon: 'circle',
       itemWidth: 10,
       itemHeight: 10,
-      textStyle: { color: textColor, fontFamily: fontSans, fontSize: 12 },
+      textStyle: {
+        color: textColor,
+        fontFamily: fontSans,
+        fontSize: 12,
+        textBorderColor: textStrokeColor,
+        textBorderWidth: textStrokeWidth,
+      },
       formatter: name => name.length > 16 ? `${name.slice(0, 15)}…` : name,
     },
     tooltip: {

@@ -314,7 +314,8 @@ onMounted(load)
 }
 
 .memphis-box {
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-card-alpha, 100%), transparent);
+  backdrop-filter: var(--surface-card-blur, none);
   border: 2px solid var(--surface-200);
   padding: 20px;
   transition: border-color 0.3s ease;
@@ -342,7 +343,7 @@ onMounted(load)
   gap: 4px;
   padding: 12px 16px;
   border: 2px solid var(--surface-200);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 
   span {
     font-size: 0.85rem;
@@ -365,7 +366,7 @@ onMounted(load)
   margin-bottom: 16px;
   padding: 12px 14px;
   border: 2px solid var(--success-color);
-  background: color-mix(in srgb, var(--success-color) 8%, var(--surface-card));
+  background: color-mix(in srgb, var(--success-color) 8%, var(--surface-card-control-bg));
   color: var(--text-color);
   display: flex;
   align-items: center;
@@ -375,9 +376,9 @@ onMounted(load)
   > div { display: grid; gap: 3px; }
   b { font-size: .92rem; }
   span { color: var(--text-color-secondary); font-size: .78rem; }
-  &.unavailable { border-color: var(--surface-300); background: var(--surface-100); }
+  &.unavailable { border-color: var(--surface-300); background: var(--surface-panel-bg); }
   &.unavailable > svg { color: var(--text-color-secondary); }
-  &.problem { border-color: var(--warning-color); background: color-mix(in srgb, var(--warning-color) 9%, var(--surface-card)); }
+  &.problem { border-color: var(--warning-color); background: color-mix(in srgb, var(--warning-color) 9%, var(--surface-card-control-bg)); }
   &.problem > svg { color: var(--warning-color); }
 }
 
@@ -387,7 +388,7 @@ onMounted(load)
   padding: 16px;
   border: 2px solid var(--surface-200);
   margin-bottom: 12px;
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   transition: border-color 0.2s ease, transform 0.2s ease;
 
   &:hover {
@@ -467,7 +468,7 @@ onMounted(load)
   min-width: 0;
   padding: 12px 14px;
   border: 2px solid var(--surface-200);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   display: grid;
   gap: 5px;
 
@@ -504,7 +505,7 @@ onMounted(load)
 .empty-action {
   width: 100%;
   border: 2px dashed var(--surface-300);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   cursor: pointer;
   display: grid;
   justify-items: center;

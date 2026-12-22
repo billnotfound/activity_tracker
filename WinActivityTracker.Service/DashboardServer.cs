@@ -22,6 +22,7 @@ public class DashboardServer
     private Microsoft.Extensions.FileProviders.PhysicalFileProvider? _fileProvider;
     private readonly object _lock = new();
     private readonly SemaphoreSlim _startGate = new(1, 1);
+    private AppUpdateService? _fallbackUpdateService;
 
     public bool IsRunning { get; private set; }
     public int Port => _port;
@@ -82,6 +83,9 @@ public class DashboardServer
             builder.Services.AddSingleton(sharedKeys);
             builder.Services.AddSingleton(keyInterceptor);
             builder.Services.AddSingleton(_services.GetService<DatabaseUnlockService>() ?? new DatabaseUnlockService());
+            var updateService = _services.GetService<AppUpdateService>()
+                ?? (_fallbackUpdateService ??= new AppUpdateService());
+            builder.Services.AddSingleton(updateService);
 
             builder.Services.ConfigureHttpJsonOptions(o =>
             {
@@ -92,7 +96,8 @@ public class DashboardServer
 
             builder.WebHost.ConfigureKestrel(o =>
             {
-                o.Limits.MaxConcurrentConnections = 10;
+                o.Limits.MaxConcurrentConnections = 16;
+                o.Limits.MaxConcurrentUpgradedConnections = 4;
                 o.AddServerHeader = false;
             });
 
@@ -114,7 +119,9 @@ public class DashboardServer
                     return;
                 }
 
-                if (IsUnsafeMethod(context.Request.Method)
+                var isWsUpgrade = context.WebSockets.IsWebSocketRequest
+                    || string.Equals(context.Request.Headers.Upgrade.ToString(), "websocket", StringComparison.OrdinalIgnoreCase);
+                if ((IsUnsafeMethod(context.Request.Method) || isWsUpgrade)
                     && context.Request.Headers.TryGetValue("Origin", out var origins)
                     && !IsAllowedOrigin(origins.ToString()))
                 {
@@ -125,6 +132,10 @@ public class DashboardServer
                 await next();
             });
             app.UseCors();
+            app.UseWebSockets(new WebSocketOptions
+            {
+                KeepAliveInterval = TimeSpan.FromSeconds(20),
+            });
 
             // While the database is locked, only the encryption and version
             // endpoints are reachable. Static files still load so the SPA can
@@ -144,15 +155,21 @@ public class DashboardServer
                 await next();
             });
 
-            // SPA static files
+            // SPA static files with explicit Cache-Control so browser never serves
+            // stale index.html after upgrades while hashed /assets/* stay immutable.
             var webRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
             var serveSpa = Directory.Exists(webRoot);
             Microsoft.Extensions.FileProviders.PhysicalFileProvider? fp = null;
             if (serveSpa)
             {
                 fp = startingFiles = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot);
+                var staticOptions = new StaticFileOptions
+                {
+                    FileProvider = fp,
+                    OnPrepareResponse = ApplyStaticCacheHeaders,
+                };
                 app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fp });
-                app.UseStaticFiles(new StaticFileOptions { FileProvider = fp });
+                app.UseStaticFiles(staticOptions);
             }
             // API endpoints
             app.MapAdminEndpoints();
@@ -163,9 +180,16 @@ public class DashboardServer
             app.MapIconEndpoints();
             app.MapTimeAnomalyEndpoints();
             app.MapEncryptionEndpoints();
+            app.MapUpdateEndpoints();
 
             if (serveSpa && fp != null)
-                app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = fp });
+            {
+                app.MapFallbackToFile("index.html", new StaticFileOptions
+                {
+                    FileProvider = fp,
+                    OnPrepareResponse = ApplyNoStoreCacheHeaders,
+                });
+            }
 
             // The middleware above also sees static-file and SPA fallback requests.
             _lastRequestTime = DateTime.UtcNow;
@@ -231,6 +255,38 @@ public class DashboardServer
     private static bool IsUnsafeMethod(string method)
         => !HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method);
 
+    private static void ApplyNoStoreCacheHeaders(Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext ctx)
+    {
+        var headers = ctx.Context.Response.Headers;
+        headers.CacheControl = "no-cache, no-store, must-revalidate";
+        headers.Pragma = "no-cache";
+        headers.Expires = "0";
+    }
+
+    private static void ApplyStaticCacheHeaders(Microsoft.AspNetCore.StaticFiles.StaticFileResponseContext ctx)
+    {
+        var path = ctx.Context.Request.Path.Value ?? string.Empty;
+        var fileName = ctx.File.Name;
+
+        // Entry HTML & build hash manifest must never be heuristically cached.
+        if (string.Equals(fileName, "index.html", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fileName, "build-manifest.json", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyNoStoreCacheHeaders(ctx);
+            return;
+        }
+
+        // Vite emits content-hashed filenames under /assets/; cache aggressively.
+        if (path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            return;
+        }
+
+        // Unhashed root assets (e.g. timer.svg) revalidate on every load.
+        ctx.Context.Response.Headers.CacheControl = "no-cache";
+    }
+
     public Task StopAsync() => StopAsync(CancellationToken.None);
 
     private async Task StopAsync(CancellationToken monitorToken)
@@ -286,6 +342,11 @@ public class DashboardServer
             while (!ct.IsCancellationRequested)
             {
                 await Task.Delay(TimeSpan.FromSeconds(30), ct);
+                if (Native.DesktopWallpaperCapture.ActiveStreamCount > 0)
+                {
+                    _lastRequestTime = DateTime.UtcNow;
+                    continue;
+                }
                 var idle = DateTime.UtcNow - _lastRequestTime;
                 if (idle.TotalMinutes >= timeout)
                 {

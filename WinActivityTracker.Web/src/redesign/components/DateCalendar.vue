@@ -344,7 +344,7 @@ onUnmounted(() => {
 
 <style lang="scss" scoped>
 .date-calendar {
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   border: 1px solid color-mix(in oklab, var(--card-border-color) 75%, transparent);
   border-radius: var(--radius-md);
   padding: 12px 12px 10px;
@@ -502,7 +502,7 @@ onUnmounted(() => {
   }
 
   &.is-in-range {
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
     color: var(--on-primary-container);
     opacity: 1;
   }

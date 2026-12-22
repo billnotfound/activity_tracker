@@ -5,7 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     try {
-      if (localStorage.getItem('wta-ui-edition') === 'redesign') {
+      var edition = localStorage.getItem('wta-ui-edition') === 'redesign' ? 'redesign' : 'classic';
+      var bgRaw = localStorage.getItem('wta-custom-background-v1');
+      var sTr = 0;
+      var eTr = 0;
+      var aTr = 0;
+      var hasWp = false;
+      var wpBlur = 6;
+      var wpDimLight = 10;
+      var wpDimDark = 28;
+      var bg = null;
+      if (bgRaw) {
+        bg = JSON.parse(bgRaw);
+        hasWp = Boolean(bg.hasWallpaper);
+        if (isFinite(Number(bg.surfaceTransparency))) sTr = Math.max(0, Math.min(100, Math.round(Number(bg.surfaceTransparency))));
+        if (isFinite(Number(bg.elementTransparency))) eTr = Math.max(0, Math.min(100, Math.round(Number(bg.elementTransparency))));
+        if (isFinite(Number(bg.acrylicTransparency))) aTr = Math.max(0, Math.min(100, Math.round(Number(bg.acrylicTransparency))));
+        else aTr = sTr;
+        if (isFinite(Number(bg.wallpaperBlur))) wpBlur = Math.max(0, Math.min(30, Math.round(Number(bg.wallpaperBlur))));
+        var legacyDim = isFinite(Number(bg.wallpaperDim)) ? Math.max(0, Math.min(75, Math.round(Number(bg.wallpaperDim)))) : null;
+        if (isFinite(Number(bg.wallpaperDimLight))) wpDimLight = Math.max(0, Math.min(75, Math.round(Number(bg.wallpaperDimLight))));
+        else if (legacyDim !== null) wpDimLight = legacyDim;
+        if (isFinite(Number(bg.wallpaperDimDark))) wpDimDark = Math.max(0, Math.min(75, Math.round(Number(bg.wallpaperDimDark))));
+        else if (legacyDim !== null) wpDimDark = legacyDim;
+      }
+      var dark = false;
+      if (edition === 'redesign') {
         var raw = localStorage.getItem('theme-settings-redesign');
         var mode = 'system';
         var style = 'fluent';
@@ -18,23 +43,9 @@
           else if (typeof s.isDark === 'boolean') mode = s.isDark ? 'dark' : 'light';
           if (typeof s.scheduleLightStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleLightStart)) lightStart = s.scheduleLightStart;
           if (typeof s.scheduleDarkStart === 'string' && /^\d{2}:\d{2}$/.test(s.scheduleDarkStart)) darkStart = s.scheduleDarkStart;
-          var tr = 0;
-          if (s.fluentSurfaceTransparency !== undefined && isFinite(Number(s.fluentSurfaceTransparency))) {
-            tr = Math.max(0, Math.min(100, Math.round(Number(s.fluentSurfaceTransparency))));
-          }
-          var op = 100 - tr;
-          var isOpaque = tr < 0.5;
-          var flyoutAlpha = isOpaque ? 100 : Math.round(82 + (op / 100) * 18);
-          var controlAlpha = isOpaque ? 100 : Math.round(70 + (op / 100) * 30);
-          document.documentElement.style.setProperty('--fluent-card-alpha', op + '%');
-          document.documentElement.style.setProperty('--fluent-nav-alpha', op + '%');
-          document.documentElement.style.setProperty('--fluent-flyout-alpha', flyoutAlpha + '%');
-          document.documentElement.style.setProperty('--fluent-control-alpha', controlAlpha + '%');
-          if (isOpaque) {
-            document.documentElement.style.setProperty('--fluent-card-blur-filter', 'none');
-            document.documentElement.style.setProperty('--fluent-nav-blur-filter', 'none');
-            document.documentElement.style.setProperty('--fluent-flyout-blur-filter', 'none');
-            document.documentElement.style.setProperty('--fluent-acrylic-noise', 'none');
+          if (!bgRaw && s.fluentSurfaceTransparency !== undefined && isFinite(Number(s.fluentSurfaceTransparency))) {
+            sTr = Math.max(0, Math.min(100, Math.round(Number(s.fluentSurfaceTransparency))));
+            eTr = Math.round(sTr * 0.5);
           }
         }
         document.documentElement.dataset.uiStyle = style;
@@ -42,7 +53,6 @@
           var m = /^(\d{2}):(\d{2})$/.exec(t);
           return m ? (+m[1] * 60 + +m[2]) : fb;
         };
-        var dark = false;
         if (mode === 'dark') dark = true;
         else if (mode === 'system') dark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         else if (mode === 'schedule') {
@@ -53,17 +63,60 @@
           if (lMin < dMin) dark = nowMin < lMin || nowMin >= dMin;
           else if (lMin > dMin) dark = nowMin >= dMin && nowMin < lMin;
         }
-        var meta = document.querySelector('meta[name="color-scheme"]');
-        if (!meta) {
-          meta = document.createElement('meta');
-          meta.name = 'color-scheme';
-          document.head.appendChild(meta);
+      } else {
+        var classicRaw = localStorage.getItem('theme-settings');
+        if (classicRaw) {
+          var cs = JSON.parse(classicRaw);
+          dark = Boolean(cs.isDark);
         }
-        var resolvedScheme = dark ? 'dark' : 'light';
-        meta.content = resolvedScheme;
-        document.documentElement.style.colorScheme = resolvedScheme;
-        if (dark) document.documentElement.classList.add('dark-mode');
       }
+
+      if (bg && bg.separateWallpapers && bg.slots) {
+        var polSlot = dark ? bg.slots.dark : bg.slots.light;
+        hasWp = Boolean(polSlot && polSlot.hasWallpaper);
+      }
+
+      var cardAlpha = 100 - sTr;
+      var ctrlAlpha = 100 - eTr;
+      var containerAlpha = eTr < 1 ? 100 : Math.round(Math.max(12, 100 - eTr * 0.88));
+      var navAlpha = Math.round(100 - aTr);
+      var flyoutAlpha = Math.round(Math.max(12, 100 - aTr * 0.88));
+      var frostPx = Math.round(((100 - aTr) / 100) * 28);
+      var rStyle = document.documentElement.style;
+      document.documentElement.dataset.hasWallpaper = hasWp ? 'true' : 'false';
+      var wpDim = dark ? wpDimDark : wpDimLight;
+      rStyle.setProperty('--wallpaper-blur', wpBlur + 'px');
+      rStyle.setProperty('--wallpaper-dim', String(wpDim / 100));
+      rStyle.setProperty('--surface-card-alpha', cardAlpha + '%');
+      rStyle.setProperty('--surface-nav-alpha', navAlpha + '%');
+      rStyle.setProperty('--surface-control-alpha', ctrlAlpha + '%');
+      rStyle.setProperty('--surface-container-alpha', containerAlpha + '%');
+      rStyle.setProperty('--surface-flyout-alpha', flyoutAlpha + '%');
+      rStyle.setProperty('--fluent-card-alpha', cardAlpha + '%');
+      rStyle.setProperty('--fluent-nav-alpha', navAlpha + '%');
+      rStyle.setProperty('--fluent-control-alpha', ctrlAlpha + '%');
+      rStyle.setProperty('--fluent-flyout-alpha', flyoutAlpha + '%');
+      if (sTr < 1 || frostPx < 1) {
+        rStyle.setProperty('--surface-card-blur', 'none');
+        rStyle.setProperty('--fluent-card-blur-filter', 'none');
+        rStyle.setProperty('--fluent-acrylic-noise', 'none');
+      }
+      if (aTr < 1 || frostPx < 1) {
+        rStyle.setProperty('--surface-nav-blur', 'none');
+        rStyle.setProperty('--fluent-nav-blur-filter', 'none');
+        rStyle.setProperty('--fluent-nav-acrylic-noise', 'none');
+      }
+
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'color-scheme';
+        document.head.appendChild(meta);
+      }
+      var resolvedScheme = dark ? 'dark' : 'light';
+      meta.content = resolvedScheme;
+      rStyle.colorScheme = resolvedScheme;
+      if (dark) document.documentElement.classList.add('dark-mode');
     } catch (e) {}
   </script>
   <title>WinActivityTracker</title>

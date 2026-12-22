@@ -136,7 +136,7 @@ onBeforeUnmount(() => request?.abort())
 
 <style scoped>
 .import-backdrop { position: fixed; inset: 0; z-index: 2200; display: grid; place-items: center; padding: 16px; background: #0006; }
-.import-dialog { width: min(820px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--surface-card); border: 3px solid var(--text-color); box-shadow: 6px 6px 0 var(--primary-color); padding: 24px; }
+.import-dialog { width: min(820px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--flyout-bg); backdrop-filter: var(--flyout-blur); border: 3px solid var(--text-color); box-shadow: 6px 6px 0 var(--primary-color); padding: 24px; }
 header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h2 { font-size: 1.3rem; }
 p { margin: 12px 0; line-height: 1.5; }

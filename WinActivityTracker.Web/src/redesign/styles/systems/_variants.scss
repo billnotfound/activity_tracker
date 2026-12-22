@@ -10,6 +10,11 @@ html[data-ui-style='fluent'] {
     border-radius: 6px;
   }
 
+  .header-nav .nav-hover-frame {
+    border-radius: var(--radius-control);
+    background: var(--state-hover);
+  }
+
   .header-nav .nav-sliding-frame {
     border-radius: var(--radius-control);
     background: var(--state-hover);
@@ -23,7 +28,7 @@ html[data-ui-style='fluent'] {
       height: 3px;
       transform: translateX(-50%);
       border-radius: 999px;
-      background: var(--primary-color);
+      background: var(--primary-ink, var(--primary-color));
     }
   }
 
@@ -35,7 +40,7 @@ html[data-ui-style='fluent'] {
       color: var(--text-color);
 
       .nav-icon {
-        color: var(--primary-color);
+        color: var(--primary-ink, var(--primary-color));
       }
     }
   }
@@ -56,9 +61,14 @@ html[data-ui-style='md3'] {
     border-radius: 12px;
   }
 
+  .header-nav .nav-hover-frame {
+    border-radius: 9999px;
+    background: var(--state-hover);
+  }
+
   .header-nav .nav-sliding-frame {
     border-radius: 9999px;
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
   }
 
   .header-nav .nav-item {
@@ -76,12 +86,20 @@ html[data-ui-style='md3'] {
     width: 38px;
     height: 38px;
     border-color: transparent;
-    background: var(--surface-100);
+    background: color-mix(in oklab, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
 
     &:hover {
-      background: var(--primary-container);
+      background: var(--container-primary-bg);
       color: var(--on-primary-container);
     }
+  }
+
+  .time-range-picker,
+  .kpi-tile,
+  .period-buttons,
+  .time-anomaly-page .memphis-box,
+  .settings-tabs-nav .p-tablist-tab-list {
+    backdrop-filter: var(--card-blur);
   }
 }
 
@@ -103,7 +121,7 @@ html[data-ui-style='fluent'] {
       height: 3px;
       transform: translateX(-50%);
       border-radius: 999px;
-      background: var(--primary-color);
+      background: var(--primary-ink, var(--primary-color));
     }
   }
 }
@@ -111,14 +129,14 @@ html[data-ui-style='fluent'] {
 html[data-ui-style='md3'] {
   .dashboard .period-buttons {
     border-radius: 9999px;
-    background: var(--surface-100);
+    background: color-mix(in oklab, var(--surface-100) var(--surface-card-alpha, 100%), transparent);
     box-shadow: none;
     padding: 4px;
   }
 
   .dashboard .sliding-frame {
     border-radius: 9999px;
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
   }
 
   .dashboard .period-btn {
@@ -165,6 +183,33 @@ html[data-ui-style='md3'] {
     box-shadow: var(--card-shadow) !important;
   }
 
+  .settings-tab-hover-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    border-radius: var(--radius-control);
+    background: var(--state-hover);
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      left 320ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      top 320ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      width 290ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      height 290ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      opacity 180ms ease,
+      border-radius var(--motion-normal) var(--motion-standard);
+
+    &:not(.visible) {
+      opacity: 0 !important;
+    }
+
+    &.visible {
+      transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+    }
+  }
+
   .settings-tab-frame {
     position: absolute;
     top: 0;
@@ -174,11 +219,31 @@ html[data-ui-style='md3'] {
     background: var(--state-hover);
     pointer-events: none;
     transition:
-      left 260ms var(--motion-decel),
-      top 260ms var(--motion-decel),
-      width 260ms var(--motion-decel),
-      height 260ms var(--motion-decel),
+      left 340ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      top 340ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      width 300ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      height 300ms cubic-bezier(0.22, 0.72, 0.18, 1),
+      transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
       border-radius var(--motion-normal) var(--motion-standard);
+
+    &.attracted {
+      transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+    }
+  }
+
+  .tab-label {
+    display: inline-grid;
+    align-items: center;
+
+    &::after {
+      content: attr(data-label);
+      font-weight: 600;
+      height: 0;
+      visibility: hidden;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+    }
   }
 
   .p-tablist-active-bar {
@@ -198,13 +263,13 @@ html[data-ui-style='md3'] {
     padding: 8px 16px !important;
     cursor: pointer;
     transition:
-      background-color var(--motion-fast) var(--motion-standard),
+      transform 140ms cubic-bezier(0.22, 0.72, 0.18, 1),
       color var(--motion-fast) var(--motion-standard),
       border-radius var(--motion-normal) var(--motion-standard) !important;
 
-    &:hover:not([aria-selected='true']) {
-      background: var(--state-hover) !important;
+    &[data-frame-hovered='true'] {
       color: var(--text-color) !important;
+      transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
     }
   }
 }
@@ -223,7 +288,7 @@ html[data-ui-style='fluent'] {
       height: 3px;
       transform: translateX(-50%);
       border-radius: 999px;
-      background: var(--primary-color);
+      background: var(--primary-ink, var(--primary-color));
     }
   }
 
@@ -236,15 +301,20 @@ html[data-ui-style='fluent'] {
 html[data-ui-style='md3'] {
   .settings-tabs-nav .p-tablist-tab-list {
     border-radius: 9999px;
-    background-color: var(--surface-100) !important;
-    border-color: transparent !important;
+    background-color: color-mix(in oklab, var(--surface-100) var(--surface-card-alpha, 100%), transparent) !important;
+    border-color: color-mix(in oklab, var(--card-border-color) 60%, transparent) !important;
     box-shadow: none !important;
     padding: 4px !important;
   }
 
+  .settings-tabs-nav .settings-tab-hover-frame {
+    border-radius: 9999px;
+    background: var(--state-hover);
+  }
+
   .settings-tabs-nav .settings-tab-frame {
     border-radius: 9999px;
-    background: var(--primary-container);
+    background: var(--container-primary-bg);
   }
 
   .settings-tabs-nav .p-tab {

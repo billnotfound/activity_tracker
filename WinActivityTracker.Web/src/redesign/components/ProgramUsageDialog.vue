@@ -244,7 +244,7 @@ h3 { margin-bottom: 12px; font-size: 0.96rem; font-weight: 600; }
   border-radius: var(--radius-md);
   display: grid;
   place-items: center;
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   border: 1px solid var(--card-border-color);
   font-size: 2rem;
   font-weight: 700;
@@ -281,7 +281,7 @@ h3 { margin-bottom: 12px; font-size: 0.96rem; font-weight: 600; }
   border-radius: var(--radius-md);
   border: 1px solid var(--card-border-color);
   padding: 14px 16px;
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
   display: grid;
   gap: 6px;
 }
@@ -298,7 +298,7 @@ input {
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--settings-input-text);
   color-scheme: inherit;
   font: inherit;
@@ -312,7 +312,7 @@ input:focus { outline: none; border-color: var(--primary-color); }
   margin-top: 16px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
 }
 .usage-invalid { color: var(--danger-color); font-size: 0.84rem; margin-top: 8px; }

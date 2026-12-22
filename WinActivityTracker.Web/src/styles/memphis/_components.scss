@@ -6,12 +6,16 @@
 // Memphis Card — bold border frame + diagonal-lift hover, matching Dashboard period-selector style.
 // Border uses text-color (dark in light themes, light in dark themes) for natural dark-mode adaptation.
 .memphis-card {
-  background: var(--surface-card, $memphis-fallback-surface);
+  background: color-mix(in srgb, var(--surface-card, $memphis-fallback-surface) var(--surface-card-alpha, 100%), transparent);
+  backdrop-filter: var(--surface-card-blur, none);
   border: var(--frame-width) solid var(--line-strong);
   padding: $memphis-spacing-lg;
   position: relative;
   overflow: visible;
-  transition: all $memphis-transition-normal;
+  transition:
+    border-color $memphis-transition-normal,
+    transform $memphis-transition-normal,
+    box-shadow $memphis-transition-normal;
 
   // Corner decoration - only visible on hover
   &::before {
@@ -127,11 +131,11 @@
 // Memphis Input
 .memphis-input {
   border: 2px solid var(--surface-200, #E0E0E0);
-  background: var(--surface-card, $memphis-fallback-surface);
+  background: color-mix(in srgb, var(--surface-card, $memphis-fallback-surface) var(--surface-control-alpha, 100%), transparent);
   padding: 8px 12px;
   font-size: 1rem;
   color: var(--text-color, $memphis-fallback-text);
-  transition: all $memphis-transition-fast;
+  transition: border-color $memphis-transition-fast, background-color $memphis-transition-fast;
   
   &:focus {
     outline: none;

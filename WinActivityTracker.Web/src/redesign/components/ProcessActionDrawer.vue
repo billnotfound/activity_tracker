@@ -648,7 +648,7 @@ async function hideProcess() {
   padding: 10px 14px;
   border: 1px solid var(--card-border-color);
   border-radius: var(--radius-md);
-  background: var(--surface-card);
+  background: var(--surface-card-control-bg);
   color: var(--text-color);
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 20px;
@@ -660,7 +660,7 @@ async function hideProcess() {
 
   span { display: grid; }
   b { font-size: 0.92rem; font-weight: 600; }
-  &:hover { border-color: color-mix(in oklab, var(--primary-color) 45%, var(--card-border-color)); background: var(--surface-100); }
+  &:hover { border-color: color-mix(in oklab, var(--primary-color) 45%, var(--card-border-color)); background: var(--surface-panel-bg); }
   &.danger-action { color: var(--danger-color); border-color: color-mix(in oklab, var(--danger-color) 36%, var(--card-border-color)); }
 
   &::after {
@@ -673,7 +673,8 @@ async function hideProcess() {
     bottom: 4px;
     padding: 6px 10px;
     border-radius: var(--radius-sm);
-    background: var(--surface-card);
+    background: var(--flyout-bg);
+    backdrop-filter: var(--flyout-blur);
     color: var(--text-color-secondary);
     font-size: 0.74rem;
     line-height: 1.35;
@@ -714,7 +715,7 @@ async function hideProcess() {
 }
 .usage-empty { padding: 28px 12px; text-align: center; color: var(--text-color-secondary); }
 
-.relations-card { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-100); border: 1px solid var(--card-border-color); }
+.relations-card { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-panel-bg); border: 1px solid var(--card-border-color); }
 .relation-line { display: grid; grid-template-columns: auto 28px minmax(0, 1fr); align-items: center; gap: 7px; font-size: 0.78rem; color: var(--text-color-secondary); }
 .relation-line i { height: 1px; background: var(--accent-color); position: relative; }
 .relation-line i::after { content: ''; position: absolute; right: 0; top: -3px; border-left: 5px solid var(--accent-color); border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
@@ -723,7 +724,7 @@ async function hideProcess() {
 .field-block { display: grid; gap: 6px; }
 .field-block > label,
 .parameter-grid label > span { color: var(--text-color); font-size: 0.84rem; font-weight: 600; }
-.readonly-field > div { padding: 10px 12px; border-radius: var(--radius-control); background: var(--surface-100); border: 1px solid var(--card-border-color); font-family: var(--ui-font-mono); font-size: 0.86rem; }
+.readonly-field > div { padding: 10px 12px; border-radius: var(--radius-control); background: var(--surface-panel-bg); border: 1px solid var(--card-border-color); font-family: var(--ui-font-mono); font-size: 0.86rem; }
 .action-input {
   width: 100%;
   min-height: 38px;
@@ -731,14 +732,14 @@ async function hideProcess() {
   border-bottom-color: var(--control-border-bottom);
   border-radius: var(--radius-control);
   padding: 8px 11px;
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--text-color);
   font: inherit;
 }
 .action-input:focus { outline: none; border-color: var(--primary-color); }
 
 .tag-drafts { display: grid; gap: 12px; }
-.tag-draft-card { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--card-border-color); border-radius: var(--radius-md); background: var(--surface-card); }
+.tag-draft-card { display: grid; gap: 11px; padding: 14px; border: 1px solid var(--card-border-color); border-radius: var(--radius-md); background: var(--surface-card-control-bg); }
 .tag-input-row { display: grid; grid-template-columns: 1fr 36px; gap: 8px; }
 .tag-row-action {
   border: 1px solid var(--control-border);
@@ -756,7 +757,7 @@ async function hideProcess() {
 .icon-morph-enter-from { opacity: 0; transform: rotate(-90deg) scale(0.55); }
 .icon-morph-leave-to { opacity: 0; transform: rotate(90deg) scale(0.55); }
 
-.matcher-details { border: 1px solid var(--card-border-color); border-radius: var(--radius-md); padding: 12px 14px; background: var(--surface-100); }
+.matcher-details { border: 1px solid var(--card-border-color); border-radius: var(--radius-md); padding: 12px 14px; background: var(--surface-panel-bg); }
 .matcher-details summary { cursor: pointer; color: var(--text-color); font-weight: 600; }
 .matcher-details[open] summary { margin-bottom: 14px; }
 .parameter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -772,10 +773,10 @@ async function hideProcess() {
   min-height: 38px;
   border-radius: var(--radius-button);
   border: 1px solid var(--control-border);
-  background: var(--surface-100);
+  background: var(--surface-panel-bg);
 }
 .mode-toggle button { border: 0; border-radius: calc(var(--radius-button) - 2px); background: transparent; color: var(--text-color-secondary); font-weight: 500; cursor: pointer; }
-.mode-toggle button.active { background: var(--primary-container); color: var(--on-primary-container); font-weight: 600; }
+.mode-toggle button.active { background: var(--container-primary-bg); color: var(--on-primary-container); font-weight: 600; }
 .title-match-toggle {
   justify-self: start;
   min-height: 32px;

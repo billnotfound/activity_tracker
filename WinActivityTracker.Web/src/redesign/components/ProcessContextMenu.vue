@@ -366,7 +366,8 @@ useFloatingMenuDismiss({
     inset: 2px 4px 2px 32px;
     padding-inline: 8px;
     border-radius: var(--radius-xs);
-    background: var(--surface-card);
+    background: var(--flyout-bg);
+    backdrop-filter: var(--flyout-blur);
     color: var(--text-color-secondary);
     display: flex;
     align-items: center;
@@ -387,7 +388,7 @@ useFloatingMenuDismiss({
   padding: 6px 10px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
-  background: var(--settings-input-bg);
+  background: var(--input-surface-bg);
   color: var(--text-color);
 }
 .inline-replace input:focus { outline: none; border-color: var(--primary-color); }
@@ -425,7 +426,7 @@ useFloatingMenuDismiss({
 .tag-chip:hover { border-color: var(--primary-color); background: var(--control-bg-hover); }
 .tag-chip.selected {
   border-color: color-mix(in oklab, var(--primary-color) 48%, transparent);
-  background: var(--primary-container);
+  background: var(--container-primary-bg);
   color: var(--on-primary-container);
   font-weight: 600;
 }

@@ -325,7 +325,8 @@ useFloatingMenuDismiss({
 .context-panel {
   border: 2px solid var(--menu-line);
   border-top: 0;
-  background: var(--surface-card);
+  background: var(--flyout-bg);
+  backdrop-filter: var(--flyout-blur);
   box-shadow: 6px 7px 0 color-mix(in srgb, var(--primary-color) 18%, transparent);
   padding: 5px;
   transform-origin: top;
@@ -358,7 +359,7 @@ useFloatingMenuDismiss({
   animation: itemDrawer 180ms cubic-bezier(.2,.8,.2,1) both;
 
   &:last-child { border-bottom: 0; }
-  &:hover, &:focus-visible { background: var(--surface-100); outline: none; }
+  &:hover, &:focus-visible { background: var(--surface-panel-bg); outline: none; }
   &.danger { color: var(--danger-color); }
   &::after {
     content: attr(data-hint);
@@ -366,7 +367,8 @@ useFloatingMenuDismiss({
     inset: 2px 4px 2px 34px;
     padding-left: 7px;
     border-left: 2px solid var(--primary-color);
-    background: var(--surface-card);
+    background: var(--flyout-bg);
+    backdrop-filter: var(--flyout-blur);
     color: var(--text-color-secondary);
     display: flex;
     align-items: center;
@@ -384,7 +386,7 @@ useFloatingMenuDismiss({
 }
 
 .inline-replace { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 5px; animation: inlineReveal 180ms ease both; }
-.inline-replace input { min-width: 0; height: 38px; padding: 7px 9px; border: 1px solid var(--surface-300); background: var(--surface-card); color: var(--text-color); }
+.inline-replace input { min-width: 0; height: 38px; padding: 7px 9px; border: 1px solid var(--surface-300); background: var(--input-surface-bg); color: var(--text-color); }
 .inline-replace input:focus { outline: 2px solid var(--primary-color); outline-offset: -2px; }
 .inline-replace button { border: 1px solid var(--menu-line); background: transparent; color: var(--text-color); display: grid; place-items: center; cursor: pointer; }
 .inline-replace button:disabled { opacity: .45; cursor: not-allowed; }

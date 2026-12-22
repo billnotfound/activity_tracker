@@ -1,41 +1,56 @@
 <!--
-  Tags view — tag rules editor with inline editing
+  Classic Tags & Title Rules view — upgraded to Fluent-grade collapsible cards,
+  search/filter bar, tag grouping, custom UiSelect, and clean semantic tables
+  (replacing bulky PrimeVue DataTable chrome) in crisp Classic Memphis geometry.
 -->
 <template>
-  <div class="tags-page" :class="{ embedded }">
+  <div ref="rootRef" class="tags-page" :class="{ embedded }">
     <h2 v-if="!embedded" class="page-title">{{ t('tags.pageTitle') }}</h2>
 
     <div v-if="tagsConflict || titleConflict" class="ui-notice warning" role="alert">
       {{ t('tags.externalChange') }}
       <button type="button" class="p-button p-button-secondary" @click="reloadRules">{{ t('tags.reload') }}</button>
     </div>
+
     <!-- Alerts -->
     <div v-if="tagError" class="alert-banner error mb-3">
       <strong>{{ t('tags.tagsError') }}</strong> {{ tagError }}
     </div>
     <div v-if="savedMsg" class="alert-banner success mb-3">
       {{ savedMsg }}
-      <button class="close-btn" @click="savedMsg = ''" :aria-label="t('common.close')"><X :size="16" /></button>
+      <button type="button" class="close-btn" @click="savedMsg = ''" :aria-label="t('common.close')"><X :size="16" /></button>
     </div>
     <div v-if="saveError" class="alert-banner error mb-3">
       {{ saveError }}
-      <button class="close-btn" @click="saveError = ''" :aria-label="t('common.close')"><X :size="16" /></button>
+      <button type="button" class="close-btn" @click="saveError = ''" :aria-label="t('common.close')"><X :size="16" /></button>
     </div>
 
-    <!-- Rules table -->
-    <MemphisCard class="rules-card">
+    <!-- Tag rules card -->
+    <MemphisCard class="rules-card" :class="{ 'is-collapsed': tagsCollapsed }">
       <div class="card-header-row">
-        <h3 class="card-title">
-          {{ t('tags.card.ruleList', { count: rules.length }) }}
+        <button
+          type="button"
+          class="collapse-trigger"
+          :aria-expanded="!tagsCollapsed"
+          aria-controls="classic-tag-rules-panel"
+          :title="tagsCollapsed ? t('tags.expand') : t('tags.collapse')"
+          @click="tagsCollapsed = !tagsCollapsed"
+        >
+          <ChevronDown :size="18" class="collapse-chevron" :class="{ collapsed: tagsCollapsed }" aria-hidden="true" />
+          <h3 class="card-title">{{ t('tags.card.ruleList', { count: rules.length }) }}</h3>
+          <span v-if="hasTagFilter" class="filter-count-pill">
+            {{ t('tags.filter.matchedCount', { shown: filteredRules.length, total: rules.length }) }}
+          </span>
           <small v-if="newCount" class="unsaved-count">
             {{ t('tags.unsavedCount', { count: newCount }) }}
           </small>
-        </h3>
+        </button>
         <div class="actions">
-          <button class="icon-btn secondary" @click="addRule" :title="t('tags.addRule')" :aria-label="t('tags.addRule')">
+          <button type="button" class="icon-btn secondary" @click="addRule()" :title="t('tags.addRule')" :aria-label="t('tags.addRule')">
             <Plus :size="18" />
           </button>
           <button
+            type="button"
             class="icon-btn primary"
             @click="saveRules"
             :disabled="saving || (!newCount && !tagsDirty)"
@@ -47,91 +62,346 @@
         </div>
       </div>
 
-      <DataTable
-        :value="rules"
-        class="memphis-datatable"
-        stripedRows
-        :rowClass="rowClass"
-      >
-        <Column field="tag" :header="t('tags.column.tag')" style="min-width: 120px">
-          <template #body="{ data }">
-            <input
-              v-model="data.tag"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.tag')"
-              @input="markDirty(data)"
+      <div id="classic-tag-rules-panel" class="collapsible-body" :class="{ collapsed: tagsCollapsed }" :aria-hidden="tagsCollapsed" :inert="tagsCollapsed">
+        <div class="collapsible-inner">
+          <!-- Tag filter & grouping bar -->
+          <div class="rules-filter-bar">
+            <div class="filter-search-box">
+              <Search :size="15" class="filter-search-icon" aria-hidden="true" />
+              <input
+                v-model="tagQuery"
+                type="text"
+                class="memphis-input compact filter-search-input"
+                :placeholder="t('tags.filter.searchPlaceholder')"
+                :aria-label="t('tags.filter.searchPlaceholder')"
+              />
+              <button
+                v-if="tagQuery"
+                type="button"
+                class="filter-input-clear"
+                :aria-label="t('tags.filter.clear')"
+                @click="tagQuery = ''"
+              >
+                <X :size="14" />
+              </button>
+            </div>
+
+            <UiSelect
+              v-model="tagFilterTag"
+              :options="tagFilterSelectOptions"
+              :aria-label="t('tags.filter.allTags')"
+              size="sm"
+              class="filter-select"
             />
-          </template>
-        </Column>
-        <Column field="process" :header="t('tags.column.process')" style="min-width: 150px">
-          <template #body="{ data }">
-            <input
-              v-model="data.process"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.any')"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="titlePattern" :header="t('tags.column.titlePattern')" style="min-width: 180px">
-          <template #body="{ data }">
-            <input
-              v-model="data.titlePattern"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.any')"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="weight" :header="t('tags.column.weight')" style="width: 100px">
-          <template #body="{ data }">
-            <input
-              v-model.number="data.weight"
-              type="number"
-              class="memphis-input compact"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="mode" :header="t('tags.column.mode')" style="width: 170px">
-          <template #body="{ data }">
-            <span class="table-mode-toggle" role="group">
-              <button v-for="m in modes" :key="m.v" type="button" :class="{ active: data.mode === m.v }" :aria-pressed="data.mode === m.v" @click="data.mode = m.v; markDirty(data)">{{ m.label }}</button>
+
+            <span class="filter-segmented" role="group" :aria-label="t('tags.column.mode')">
+              <button
+                type="button"
+                :class="{ active: tagFilterMode === '' }"
+                :aria-pressed="tagFilterMode === ''"
+                @click="tagFilterMode = ''"
+              >
+                {{ t('tags.filter.allModes') }}
+              </button>
+              <button
+                v-for="m in modes"
+                :key="m.v"
+                type="button"
+                :class="{ active: tagFilterMode === m.v }"
+                :aria-pressed="tagFilterMode === m.v"
+                @click="tagFilterMode = m.v"
+              >
+                {{ m.label }}
+              </button>
             </span>
-          </template>
-        </Column>
-        <Column style="width: 60px">
-          <template #body="{ index }">
+
             <button
-              class="icon-btn danger"
-              @click="removeRule(index)"
-              :title="t('common.delete')"
-              :aria-label="t('common.delete')"
+              type="button"
+              class="filter-toggle-btn"
+              :class="{ active: groupByTag }"
+              :aria-pressed="groupByTag"
+              @click="toggleGroupByTag"
             >
-              <Trash2 :size="18" />
+              <Layers :size="15" aria-hidden="true" />
+              <span>{{ t('tags.filter.groupByTag') }}</span>
             </button>
-          </template>
-        </Column>
-        <template #empty>
-          <div class="empty-state">{{ t('tags.noRules') }}</div>
-        </template>
-      </DataTable>
+
+            <button
+              v-if="groupByTag && groupedRules.length > 1"
+              type="button"
+              class="filter-toggle-btn"
+              @click="toggleAllTagGroups"
+            >
+              <span>{{ allTagGroupsCollapsed ? t('tags.expandAllGroups') : t('tags.collapseAllGroups') }}</span>
+            </button>
+
+            <button
+              v-if="hasTagFilter"
+              type="button"
+              class="filter-reset-btn"
+              @click="clearTagFilters"
+            >
+              <RotateCcw :size="14" aria-hidden="true" />
+              <span>{{ t('tags.filter.clear') }}</span>
+            </button>
+          </div>
+
+          <!-- Grouped collapsible tag list -->
+          <div v-if="groupByTag" class="tag-groups-list">
+            <div v-if="!groupedRules.length" class="empty-state">
+              <p>{{ rules.length ? t('tags.filter.noMatch') : t('tags.noRules') }}</p>
+              <button v-if="rules.length && hasTagFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTagFilters">
+                <RotateCcw :size="14" aria-hidden="true" />
+                <span>{{ t('tags.filter.clear') }}</span>
+              </button>
+            </div>
+
+            <section
+              v-for="group in groupedRules"
+              :key="group.key"
+              class="tag-group-section"
+              :class="{ 'is-collapsed': isTagGroupCollapsed(group.key) }"
+            >
+              <div class="tag-group-header">
+                <button
+                  type="button"
+                  class="tag-group-toggle"
+                  :aria-expanded="!isTagGroupCollapsed(group.key)"
+                  @click="toggleTagGroup(group.key)"
+                >
+                  <ChevronDown
+                    :size="15"
+                    class="collapse-chevron"
+                    :class="{ collapsed: isTagGroupCollapsed(group.key) }"
+                    aria-hidden="true"
+                  />
+                  <span class="tag-group-name">{{ group.label }}</span>
+                  <span class="tag-group-badge">{{ t('tags.group.count', { count: group.rows.length }) }}</span>
+                  <span v-if="group.unsavedCount" class="tag-group-unsaved">
+                    {{ t('tags.unsavedCount', { count: group.unsavedCount }) }}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="tag-group-add"
+                  :title="t('tags.group.addRuleToTag')"
+                  :aria-label="t('tags.group.addRuleToTag')"
+                  @click.stop="addRule(group.rawTag)"
+                >
+                  <Plus :size="15" />
+                </button>
+              </div>
+
+              <div class="collapsible-body" :class="{ collapsed: isTagGroupCollapsed(group.key) }" :aria-hidden="isTagGroupCollapsed(group.key)" :inert="isTagGroupCollapsed(group.key)">
+                <div class="collapsible-inner">
+                  <div class="rules-table-wrap group-table-wrap">
+                    <table class="rules-table">
+                      <thead>
+                        <tr>
+                          <th style="min-width: 120px">{{ t('tags.column.tag') }}</th>
+                          <th style="min-width: 150px">{{ t('tags.column.process') }}</th>
+                          <th style="min-width: 180px">{{ t('tags.column.titlePattern') }}</th>
+                          <th style="width: 96px">{{ t('tags.column.weight') }}</th>
+                          <th style="width: 164px">{{ t('tags.column.mode') }}</th>
+                          <th style="width: 56px"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="data in group.rows" :key="data._uid" :class="rowClass(data)">
+                          <td>
+                            <input
+                              v-model="data.tag"
+                              :data-rule-uid="data._uid"
+                              class="memphis-input compact"
+                              :placeholder="t('tags.placeholder.tag')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                              @blur="syncGroupTag(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model="data.process"
+                              class="memphis-input compact mono"
+                              :placeholder="t('tags.placeholder.any')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model="data.titlePattern"
+                              class="memphis-input compact mono"
+                              :placeholder="t('tags.placeholder.any')"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model.number="data.weight"
+                              type="number"
+                              class="memphis-input compact mono"
+                              @focus="pinTagRow(data)"
+                              @input="markDirty(data)"
+                            />
+                          </td>
+                          <td>
+                            <span class="table-mode-toggle" role="group">
+                              <button
+                                v-for="m in modes"
+                                :key="m.v"
+                                type="button"
+                                :class="{ active: data.mode === m.v }"
+                                :aria-pressed="data.mode === m.v"
+                                @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
+                              >
+                                {{ m.label }}
+                              </button>
+                            </span>
+                          </td>
+                          <td class="cell-action">
+                            <button
+                              type="button"
+                              class="icon-btn danger"
+                              @click="removeRule(data)"
+                              :title="t('common.delete')"
+                              :aria-label="t('common.delete')"
+                            >
+                              <Trash2 :size="16" />
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Flat rules table -->
+          <div v-else class="rules-table-wrap">
+            <table class="rules-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 120px">{{ t('tags.column.tag') }}</th>
+                  <th style="min-width: 150px">{{ t('tags.column.process') }}</th>
+                  <th style="min-width: 180px">{{ t('tags.column.titlePattern') }}</th>
+                  <th style="width: 96px">{{ t('tags.column.weight') }}</th>
+                  <th style="width: 164px">{{ t('tags.column.mode') }}</th>
+                  <th style="width: 56px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!filteredRules.length">
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <p>{{ rules.length ? t('tags.filter.noMatch') : t('tags.noRules') }}</p>
+                      <button v-if="rules.length && hasTagFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTagFilters">
+                        <RotateCcw :size="14" aria-hidden="true" />
+                        <span>{{ t('tags.filter.clear') }}</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-for="data in filteredRules" :key="data._uid" :class="rowClass(data)">
+                  <td>
+                    <input
+                      v-model="data.tag"
+                      :data-rule-uid="data._uid"
+                      class="memphis-input compact"
+                      :placeholder="t('tags.placeholder.tag')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.process"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titlePattern"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model.number="data.weight"
+                      type="number"
+                      class="memphis-input compact mono"
+                      @focus="pinTagRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <span class="table-mode-toggle" role="group">
+                      <button
+                        v-for="m in modes"
+                        :key="m.v"
+                        type="button"
+                        :class="{ active: data.mode === m.v }"
+                        :aria-pressed="data.mode === m.v"
+                        @click="pinTagRow(data); data.mode = m.v; markDirty(data)"
+                      >
+                        {{ m.label }}
+                      </button>
+                    </span>
+                  </td>
+                  <td class="cell-action">
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      @click="removeRule(data)"
+                      :title="t('common.delete')"
+                      :aria-label="t('common.delete')"
+                    >
+                      <Trash2 :size="16" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </MemphisCard>
 
     <!-- Title rules card -->
-    <MemphisCard class="rules-card title-rules-card">
+    <MemphisCard class="rules-card title-rules-card" :class="{ 'is-collapsed': titleCollapsed }">
       <div class="card-header-row">
-        <h3 class="card-title">
-          {{ t('tags.card.titleRuleList', { count: titleRules.length }) }}
+        <button
+          type="button"
+          class="collapse-trigger"
+          :aria-expanded="!titleCollapsed"
+          aria-controls="classic-title-rules-panel"
+          :title="titleCollapsed ? t('tags.expand') : t('tags.collapse')"
+          @click="titleCollapsed = !titleCollapsed"
+        >
+          <ChevronDown :size="18" class="collapse-chevron" :class="{ collapsed: titleCollapsed }" aria-hidden="true" />
+          <h3 class="card-title">{{ t('tags.card.titleRuleList', { count: titleRules.length }) }}</h3>
+          <span v-if="hasTitleFilter" class="filter-count-pill">
+            {{ t('tags.filter.matchedCount', { shown: filteredTitleRules.length, total: titleRules.length }) }}
+          </span>
           <small v-if="newTitleCount" class="unsaved-count">
             {{ t('tags.unsavedCount', { count: newTitleCount }) }}
           </small>
-        </h3>
+        </button>
         <div class="actions">
-          <button class="icon-btn secondary" @click="addTitleRule" :title="t('tags.titleRule.addRule')" :aria-label="t('tags.titleRule.addRule')">
+          <button type="button" class="icon-btn secondary" @click="addTitleRule" :title="t('tags.titleRule.addRule')" :aria-label="t('tags.titleRule.addRule')">
             <Plus :size="18" />
           </button>
           <button
+            type="button"
             class="icon-btn primary"
             @click="saveTitleRules"
             :disabled="titleSaving || (!newTitleCount && !titleDirty)"
@@ -141,6 +411,7 @@
             <Save :size="18" :class="{ spin: titleSaving }" />
           </button>
           <button
+            type="button"
             class="icon-btn secondary"
             @click="normalizeDb"
             :disabled="titleNormalizing"
@@ -157,106 +428,207 @@
       </div>
       <div v-if="titleSavedMsg || titleNormalizeMsg" class="alert-banner success mb-3">
         {{ titleSavedMsg || titleNormalizeMsg }}
-        <button class="close-btn" @click="titleSavedMsg = ''; titleNormalizeMsg = ''" :aria-label="t('common.close')"><X :size="16" /></button>
+        <button type="button" class="close-btn" @click="titleSavedMsg = ''; titleNormalizeMsg = ''" :aria-label="t('common.close')"><X :size="16" /></button>
       </div>
       <div v-if="titleSaveError" class="alert-banner error mb-3">
         {{ titleSaveError }}
-        <button class="close-btn" @click="titleSaveError = ''" :aria-label="t('common.close')"><X :size="16" /></button>
+        <button type="button" class="close-btn" @click="titleSaveError = ''" :aria-label="t('common.close')"><X :size="16" /></button>
       </div>
 
-      <DataTable
-        :value="titleRules"
-        class="memphis-datatable"
-        stripedRows
-        :rowClass="titleRowClass"
-      >
-        <Column field="process" :header="t('tags.titleRule.column.process')" style="min-width: 140px">
-          <template #body="{ data }">
-            <input
-              v-model="data.process"
-              class="memphis-input compact"
-              :placeholder="t('tags.titleRule.placeholder.process')"
-              @input="markDirty(data)"
+      <div id="classic-title-rules-panel" class="collapsible-body" :class="{ collapsed: titleCollapsed }" :aria-hidden="titleCollapsed" :inert="titleCollapsed">
+        <div class="collapsible-inner">
+          <div class="rules-filter-bar">
+            <div class="filter-search-box">
+              <Search :size="15" class="filter-search-icon" aria-hidden="true" />
+              <input
+                v-model="titleQuery"
+                type="text"
+                class="memphis-input compact filter-search-input"
+                :placeholder="t('tags.titleRule.filter.searchPlaceholder')"
+                :aria-label="t('tags.titleRule.filter.searchPlaceholder')"
+              />
+              <button
+                v-if="titleQuery"
+                type="button"
+                class="filter-input-clear"
+                :aria-label="t('tags.filter.clear')"
+                @click="titleQuery = ''"
+              >
+                <X :size="14" />
+              </button>
+            </div>
+
+            <UiSelect
+              v-model="titleFilterProcess"
+              :options="titleProcessSelectOptions"
+              :aria-label="t('tags.titleRule.filter.allProcesses')"
+              size="sm"
+              class="filter-select"
             />
-          </template>
-        </Column>
-        <Column field="title" :header="t('tags.titleRule.column.fixedTitle')" style="min-width: 180px">
-          <template #body="{ data }">
-            <input
-              v-model="data.title"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.any')"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="titleRegex" :header="t('tags.titleRule.column.regex')" style="min-width: 180px">
-          <template #body="{ data }">
-            <input
-              v-model="data.titleRegex"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.any')"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="titleReplacement" :header="t('tags.titleRule.column.replacement')" style="min-width: 140px">
-          <template #body="{ data }">
-            <input
-              v-model="data.titleReplacement"
-              class="memphis-input compact"
-              :placeholder="t('tags.placeholder.any')"
-              @input="markDirty(data)"
-            />
-          </template>
-        </Column>
-        <Column field="applyOnWrite" :header="t('tags.titleRule.column.applyOnWrite')" style="width: 110px">
-          <template #body="{ data }">
+
+            <span class="filter-segmented" role="group" :aria-label="t('tags.titleRule.filter.applyGroupLabel')">
+              <button
+                type="button"
+                :class="{ active: titleFilterApply === 'all' }"
+                :aria-pressed="titleFilterApply === 'all'"
+                @click="titleFilterApply = 'all'"
+              >
+                {{ t('tags.titleRule.filter.allApply') }}
+              </button>
+              <button
+                type="button"
+                :class="{ active: titleFilterApply === 'on' }"
+                :aria-pressed="titleFilterApply === 'on'"
+                @click="titleFilterApply = 'on'"
+              >
+                {{ t('tags.titleRule.filter.applyOn') }}
+              </button>
+              <button
+                type="button"
+                :class="{ active: titleFilterApply === 'off' }"
+                :aria-pressed="titleFilterApply === 'off'"
+                @click="titleFilterApply = 'off'"
+              >
+                {{ t('tags.titleRule.filter.applyOff') }}
+              </button>
+            </span>
+
             <button
-              class="icon-toggle"
-              :class="{ on: data.applyOnWrite }"
-              @click="data.applyOnWrite = !data.applyOnWrite; markDirty(data)"
-              :title="data.applyOnWrite ? t('common.enabled') : t('common.disabled')"
-              :aria-pressed="data.applyOnWrite"
+              v-if="hasTitleFilter"
+              type="button"
+              class="filter-reset-btn"
+              @click="clearTitleFilters"
             >
-              <Check v-if="data.applyOnWrite" :size="18" />
-              <X v-else :size="18" />
+              <RotateCcw :size="14" aria-hidden="true" />
+              <span>{{ t('tags.filter.clear') }}</span>
             </button>
-          </template>
-        </Column>
-        <Column style="width: 60px">
-          <template #body="{ index }">
-            <button
-              class="icon-btn danger"
-              @click="removeTitleRule(index)"
-              :title="t('common.delete')"
-              :aria-label="t('common.delete')"
-            >
-              <Trash2 :size="18" />
-            </button>
-          </template>
-        </Column>
-        <template #empty>
-          <div class="empty-state">{{ t('tags.titleRule.noRules') }}</div>
-        </template>
-      </DataTable>
+          </div>
+
+          <div class="rules-table-wrap">
+            <table class="rules-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 140px">{{ t('tags.titleRule.column.process') }}</th>
+                  <th style="min-width: 170px">{{ t('tags.titleRule.column.fixedTitle') }}</th>
+                  <th style="min-width: 170px">{{ t('tags.titleRule.column.regex') }}</th>
+                  <th style="min-width: 140px">{{ t('tags.titleRule.column.replacement') }}</th>
+                  <th style="width: 108px">{{ t('tags.titleRule.column.applyOnWrite') }}</th>
+                  <th style="width: 56px"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="!filteredTitleRules.length">
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <p>{{ titleRules.length ? t('tags.filter.noMatch') : t('tags.titleRule.noRules') }}</p>
+                      <button v-if="titleRules.length && hasTitleFilter" type="button" class="filter-reset-btn inline-reset" @click="clearTitleFilters">
+                        <RotateCcw :size="14" aria-hidden="true" />
+                        <span>{{ t('tags.filter.clear') }}</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-for="data in filteredTitleRules" :key="data._uid" :class="titleRowClass(data)">
+                  <td>
+                    <input
+                      v-model="data.process"
+                      :data-title-rule-uid="data._uid"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.titleRule.placeholder.process')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.title"
+                      class="memphis-input compact"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titleRegex"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      v-model="data.titleReplacement"
+                      class="memphis-input compact mono"
+                      :placeholder="t('tags.placeholder.any')"
+                      @focus="pinTitleRow(data)"
+                      @input="markDirty(data)"
+                    />
+                  </td>
+                  <td class="cell-center">
+                    <button
+                      type="button"
+                      class="icon-toggle"
+                      :class="{ on: data.applyOnWrite }"
+                      @click="pinTitleRow(data); data.applyOnWrite = !data.applyOnWrite; markDirty(data)"
+                      :title="data.applyOnWrite ? t('common.enabled') : t('common.disabled')"
+                      :aria-pressed="data.applyOnWrite"
+                    >
+                      <Check v-if="data.applyOnWrite" :size="16" />
+                      <X v-else :size="16" />
+                    </button>
+                  </td>
+                  <td class="cell-action">
+                    <button
+                      type="button"
+                      class="icon-btn danger"
+                      @click="removeTitleRule(data)"
+                      :title="t('common.delete')"
+                      :aria-label="t('common.delete')"
+                    >
+                      <Trash2 :size="16" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </MemphisCard>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, inject, onMounted, onUnmounted } from 'vue'
+import { ref, computed, inject, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../i18n/index.js'
 import { configWriteHeaders } from '../utils/configVersion.js'
 import MemphisCard from '../components/MemphisCard.vue'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import { Plus, Save, Trash2, History, Check, X } from '@lucide/vue'
+import UiSelect from '../redesign/components/UiSelect.vue'
+import { Plus, Save, Trash2, History, Check, X, ChevronDown, Search, Layers, RotateCcw } from '@lucide/vue'
 
-defineProps({ embedded: { type: Boolean, default: false } })
+const props = defineProps({
+  embedded: { type: Boolean, default: false },
+  active: { type: Boolean, default: true },
+})
 
 const apiBase = inject('apiBase')
 const { t } = useI18n()
+const rootRef = ref(null)
+
+let uidSeq = 1
+const nextUid = () => `r_${uidSeq++}`
+
+const UI_STATE_KEY = 'wta-tags-ui-state'
+function readUiState() {
+  try {
+    return JSON.parse(sessionStorage.getItem(UI_STATE_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+const savedUiState = readUiState()
 
 const rules = ref([])
 const lastTagsWrite = ref('')
@@ -277,14 +649,236 @@ const tagsConflict = ref(false)
 const titleConflict = ref(false)
 const titleDirty = ref(false)
 
-const newTitleCount = computed(() => titleRules.value.filter(r => !r._saved && r.process).length)
+const tagsCollapsed = ref(Boolean(savedUiState.tagsCollapsed))
+const titleCollapsed = ref(Boolean(savedUiState.titleCollapsed))
+const groupByTag = ref(Boolean(savedUiState.groupByTag))
+const collapsedTagGroups = ref(new Set())
 
+watch([tagsCollapsed, titleCollapsed, groupByTag], ([tc, ttc, gbt]) => {
+  try {
+    sessionStorage.setItem(UI_STATE_KEY, JSON.stringify({
+      tagsCollapsed: tc,
+      titleCollapsed: ttc,
+      groupByTag: gbt,
+    }))
+  } catch {}
+})
+
+const UNTAGGED_VALUE = '__untagged__'
+const tagQuery = ref('')
+const tagFilterTag = ref('')
+const tagFilterMode = ref('')
+const pinnedTagUids = ref(new Set())
+
+const titleQuery = ref('')
+const titleFilterProcess = ref('')
+const titleFilterApply = ref('all')
+const pinnedTitleUids = ref(new Set())
+
+watch([tagQuery, tagFilterTag, tagFilterMode], () => { pinnedTagUids.value = new Set() })
+watch([titleQuery, titleFilterProcess, titleFilterApply], () => { pinnedTitleUids.value = new Set() })
+
+const hasTagFilter = computed(() =>
+  Boolean(tagQuery.value.trim() || tagFilterTag.value || tagFilterMode.value)
+)
+const hasTitleFilter = computed(() =>
+  Boolean(titleQuery.value.trim() || titleFilterProcess.value || titleFilterApply.value !== 'all')
+)
+
+const tagFilterOptions = computed(() => {
+  const counts = new Map()
+  let untaggedCount = 0
+  for (const r of rules.value) {
+    const name = (r.tag || '').trim()
+    if (!name) untaggedCount++
+    else counts.set(name, (counts.get(name) || 0) + 1)
+  }
+  const list = [...counts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([value, count]) => ({ value, label: value, count }))
+  if (untaggedCount > 0) {
+    list.push({ value: UNTAGGED_VALUE, label: t('tags.filter.untagged'), count: untaggedCount })
+  }
+  if (tagFilterTag.value && !list.some(opt => opt.value === tagFilterTag.value)) {
+    list.unshift({
+      value: tagFilterTag.value,
+      label: tagFilterTag.value === UNTAGGED_VALUE ? t('tags.filter.untagged') : tagFilterTag.value,
+      count: 0,
+    })
+  }
+  return list
+})
+
+const tagFilterSelectOptions = computed(() => [
+  { value: '', label: t('tags.filter.allTags') },
+  ...tagFilterOptions.value.map(opt => ({ value: opt.value, label: `${opt.label} (${opt.count})` })),
+])
+
+const filteredRules = computed(() => {
+  const q = tagQuery.value.trim().toLowerCase()
+  const selectedTag = tagFilterTag.value
+  const selectedMode = tagFilterMode.value
+  const pinned = pinnedTagUids.value
+  if (!q && !selectedTag && !selectedMode) return rules.value
+  return rules.value.filter(r => {
+    if (pinned.has(r._uid)) return true
+    if (selectedTag) {
+      const tagVal = (r.tag || '').trim()
+      if (selectedTag === UNTAGGED_VALUE) {
+        if (tagVal) return false
+      } else if (tagVal !== selectedTag) {
+        return false
+      }
+    }
+    if (selectedMode && r.mode !== selectedMode) return false
+    if (q) {
+      const hit = (r.tag || '').toLowerCase().includes(q)
+        || (r.process || '').toLowerCase().includes(q)
+        || (r.titlePattern || '').toLowerCase().includes(q)
+      if (!hit) return false
+    }
+    return true
+  })
+})
+
+const groupedRules = computed(() => {
+  if (!groupByTag.value) return []
+  const groups = new Map()
+  for (const row of filteredRules.value) {
+    const rawTag = row._groupTag !== undefined ? row._groupTag : (row.tag || '').trim()
+    const key = rawTag || UNTAGGED_VALUE
+    let group = groups.get(key)
+    if (!group) {
+      group = {
+        key,
+        rawTag,
+        label: rawTag || t('tags.filter.untagged'),
+        rows: [],
+        unsavedCount: 0,
+      }
+      groups.set(key, group)
+    }
+    group.rows.push(row)
+    if (!row._saved && row.tag) group.unsavedCount++
+  }
+  return [...groups.values()].sort((a, b) => {
+    if (a.key === UNTAGGED_VALUE) return 1
+    if (b.key === UNTAGGED_VALUE) return -1
+    return a.label.localeCompare(b.label)
+  })
+})
+
+const allTagGroupsCollapsed = computed(() =>
+  groupedRules.value.length > 0 && groupedRules.value.every(g => collapsedTagGroups.value.has(g.key))
+)
+
+const titleProcessOptions = computed(() => {
+  const counts = new Map()
+  for (const r of titleRules.value) {
+    const proc = (r.process || '').trim()
+    if (!proc) continue
+    counts.set(proc, (counts.get(proc) || 0) + 1)
+  }
+  const list = [...counts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([value, count]) => ({ value, label: value, count }))
+  if (titleFilterProcess.value && !list.some(opt => opt.value === titleFilterProcess.value)) {
+    list.unshift({ value: titleFilterProcess.value, label: titleFilterProcess.value, count: 0 })
+  }
+  return list
+})
+
+const titleProcessSelectOptions = computed(() => [
+  { value: '', label: t('tags.titleRule.filter.allProcesses') },
+  ...titleProcessOptions.value.map(opt => ({ value: opt.value, label: `${opt.label} (${opt.count})` })),
+])
+
+const filteredTitleRules = computed(() => {
+  const q = titleQuery.value.trim().toLowerCase()
+  const selectedProc = titleFilterProcess.value
+  const applyMode = titleFilterApply.value
+  const pinned = pinnedTitleUids.value
+  if (!q && !selectedProc && applyMode === 'all') return titleRules.value
+  return titleRules.value.filter(r => {
+    if (pinned.has(r._uid)) return true
+    if (selectedProc && (r.process || '').trim() !== selectedProc) return false
+    if (applyMode === 'on' && !r.applyOnWrite) return false
+    if (applyMode === 'off' && r.applyOnWrite) return false
+    if (q) {
+      const hit = (r.process || '').toLowerCase().includes(q)
+        || (r.title || '').toLowerCase().includes(q)
+        || (r.titleRegex || '').toLowerCase().includes(q)
+        || (r.titleReplacement || '').toLowerCase().includes(q)
+      if (!hit) return false
+    }
+    return true
+  })
+})
+
+const newTitleCount = computed(() => titleRules.value.filter(r => !r._saved && r.process).length)
 const modes = computed(() => [
   { v: 'Coexist', label: t('tags.mode.coexist') },
   { v: 'Overwrite', label: t('tags.mode.overwrite') },
 ])
-
 const newCount = computed(() => rules.value.filter(r => !r._saved && r.tag).length)
+
+function pinTagRow(row) {
+  if (!hasTagFilter.value || pinnedTagUids.value.has(row._uid)) return
+  const next = new Set(pinnedTagUids.value)
+  next.add(row._uid)
+  pinnedTagUids.value = next
+}
+
+function pinTitleRow(row) {
+  if (!hasTitleFilter.value || pinnedTitleUids.value.has(row._uid)) return
+  const next = new Set(pinnedTitleUids.value)
+  next.add(row._uid)
+  pinnedTitleUids.value = next
+}
+
+function clearTagFilters() {
+  tagQuery.value = ''
+  tagFilterTag.value = ''
+  tagFilterMode.value = ''
+  pinnedTagUids.value = new Set()
+}
+
+function clearTitleFilters() {
+  titleQuery.value = ''
+  titleFilterProcess.value = ''
+  titleFilterApply.value = 'all'
+  pinnedTitleUids.value = new Set()
+}
+
+function toggleGroupByTag() {
+  groupByTag.value = !groupByTag.value
+  if (groupByTag.value) {
+    for (const r of rules.value) r._groupTag = (r.tag || '').trim()
+  }
+}
+
+function syncGroupTag(row) {
+  if (groupByTag.value) row._groupTag = (row.tag || '').trim()
+}
+
+function isTagGroupCollapsed(groupKey) {
+  return collapsedTagGroups.value.has(groupKey)
+}
+
+function toggleTagGroup(groupKey) {
+  const next = new Set(collapsedTagGroups.value)
+  if (next.has(groupKey)) next.delete(groupKey)
+  else next.add(groupKey)
+  collapsedTagGroups.value = next
+}
+
+function toggleAllTagGroups() {
+  if (allTagGroupsCollapsed.value) {
+    collapsedTagGroups.value = new Set()
+  } else {
+    collapsedTagGroups.value = new Set(groupedRules.value.map(g => g.key))
+  }
+}
 
 let timer = null
 let pollingGeneration = 0
@@ -292,13 +886,15 @@ let loadGeneration = 0
 let loadController = null
 
 async function pollRules(generation) {
+  if (!props.active) return
   await loadRules()
-  if (generation !== pollingGeneration || document.hidden) return
+  if (generation !== pollingGeneration || document.hidden || !props.active) return
   timer = setTimeout(() => pollRules(generation), 2000)
 }
 
 function startPolling() {
   stopPolling()
+  if (!props.active || document.hidden) return
   const generation = ++pollingGeneration
   pollRules(generation)
 }
@@ -314,12 +910,17 @@ function stopPolling() {
 }
 
 function handleVisibility() {
-  if (document.hidden) stopPolling()
+  if (document.hidden || !props.active) stopPolling()
   else startPolling()
 }
 
+watch(() => props.active, (active) => {
+  if (active) startPolling()
+  else stopPolling()
+})
+
 onMounted(() => {
-  startPolling()
+  if (props.active) startPolling()
   document.addEventListener('visibilitychange', handleVisibility)
 })
 
@@ -351,27 +952,30 @@ async function loadRules() {
     const data = await r.json()
     if (generation !== loadGeneration) return
 
-    // ---- tags.json ----
     const tagsWrite = data.tags?.lastWrite || ''
     tagError.value = data.tags?.error || ''
     if ((tagsWrite !== lastTagsWrite.value || !tagsWrite) && (tagsDirty.value || rules.value.some(r => !r._saved))) {
       tagsConflict.value = true
     } else if (tagsWrite !== lastTagsWrite.value || !tagsWrite) {
       lastTagsWrite.value = tagsWrite
-      const serverRules = (data.tags?.rules || []).map(rule => ({
-        tag: rule.tag || '',
-        process: rule.process || '',
-        titlePattern: rule.titlePattern || '',
-        weight: rule.weight ?? 0,
-        mode: rule.mode || 'Coexist',
-        _saved: true,
-      }))
+      const serverRules = (data.tags?.rules || []).map(rule => {
+        const tag = rule.tag || ''
+        return {
+          _uid: nextUid(),
+          _groupTag: tag.trim(),
+          tag,
+          process: rule.process || '',
+          titlePattern: rule.titlePattern || '',
+          weight: rule.weight ?? 0,
+          mode: rule.mode || 'Coexist',
+          _saved: true,
+        }
+      })
       const serverKeys = new Set(serverRules.map(k => key(k)))
       const unsaved = rules.value.filter(r => !r._saved && r.tag && !serverKeys.has(key(r)))
       rules.value = [...serverRules, ...unsaved]
     }
 
-    // ---- title_rules.json ----
     const titleWrite = data.titleRules?.lastWrite || ''
     titleRulesError.value = data.titleRules?.error || ''
     if ((titleWrite !== lastTitleWrite.value || !titleWrite) && (titleDirty.value || titleRules.value.some(r => !r._saved))) {
@@ -379,6 +983,7 @@ async function loadRules() {
     } else if (titleWrite !== lastTitleWrite.value || !titleWrite) {
       lastTitleWrite.value = titleWrite
       const serverTitleRules = (data.titleRules?.rules || []).map(rule => ({
+        _uid: nextUid(),
         process: rule.process || '',
         title: rule.title || '',
         titleRegex: rule.titleRegex || '',
@@ -397,35 +1002,77 @@ async function loadRules() {
   }
 }
 
-function addRule() {
-  rules.value.push({
-    tag: '',
+async function addRule(presetTag = null) {
+  tagsCollapsed.value = false
+  const initialTag = typeof presetTag === 'string'
+    ? presetTag
+    : (tagFilterTag.value && tagFilterTag.value !== UNTAGGED_VALUE ? tagFilterTag.value : '')
+  const uid = nextUid()
+  const row = {
+    _uid: uid,
+    _groupTag: initialTag.trim(),
+    tag: initialTag,
     process: '',
     titlePattern: '',
     weight: 0,
-    mode: 'Coexist',
+    mode: tagFilterMode.value || 'Coexist',
     _saved: false,
-  })
+  }
+  rules.value.push(row)
+  if (hasTagFilter.value) {
+    const next = new Set(pinnedTagUids.value)
+    next.add(uid)
+    pinnedTagUids.value = next
+  }
+  if (groupByTag.value) {
+    const groupKey = row._groupTag || UNTAGGED_VALUE
+    if (collapsedTagGroups.value.has(groupKey)) {
+      const next = new Set(collapsedTagGroups.value)
+      next.delete(groupKey)
+      collapsedTagGroups.value = next
+    }
+  }
+  await nextTick()
+  const input = rootRef.value?.querySelector(`[data-rule-uid="${uid}"]`)
+  input?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  input?.focus()
 }
 
-function removeRule(index) {
-  if (rules.value[index]) tagsDirty.value = true
+function removeRule(row) {
+  const index = rules.value.indexOf(row)
+  if (index < 0) return
+  tagsDirty.value = true
   rules.value.splice(index, 1)
 }
 
-function addTitleRule() {
-  titleRules.value.push({
-    process: '',
+async function addTitleRule() {
+  titleCollapsed.value = false
+  const uid = nextUid()
+  const row = {
+    _uid: uid,
+    process: titleFilterProcess.value || '',
     title: '',
     titleRegex: '',
     titleReplacement: '',
-    applyOnWrite: false,
+    applyOnWrite: titleFilterApply.value === 'on',
     _saved: false,
-  })
+  }
+  titleRules.value.push(row)
+  if (hasTitleFilter.value) {
+    const next = new Set(pinnedTitleUids.value)
+    next.add(uid)
+    pinnedTitleUids.value = next
+  }
+  await nextTick()
+  const input = rootRef.value?.querySelector(`[data-title-rule-uid="${uid}"]`)
+  input?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  input?.focus()
 }
 
-function removeTitleRule(index) {
-  if (titleRules.value[index]) titleDirty.value = true
+function removeTitleRule(row) {
+  const index = titleRules.value.indexOf(row)
+  if (index < 0) return
+  titleDirty.value = true
   titleRules.value.splice(index, 1)
 }
 
@@ -442,9 +1089,12 @@ async function reloadRules() {
   rules.value = []; titleRules.value = []
   tagsDirty.value = false; titleDirty.value = false
   tagsConflict.value = false; titleConflict.value = false
+  pinnedTagUids.value = new Set()
+  pinnedTitleUids.value = new Set()
   lastTagsWrite.value = ''; lastTitleWrite.value = ''
   await loadRules()
 }
+
 async function saveRules() {
   saving.value = true
   savedMsg.value = ''
@@ -469,7 +1119,11 @@ async function saveRules() {
       savedMsg.value = data.message || t('tags.savedCount', { count: data.saved })
       tagsDirty.value = false
       tagsConflict.value = false
-      rules.value.forEach(r => { r._saved = true })
+      pinnedTagUids.value = new Set()
+      rules.value.forEach(r => {
+        r._saved = true
+        r._groupTag = (r.tag || '').trim()
+      })
       lastTagsWrite.value = ''
       await loadRules()
     } else {
@@ -507,6 +1161,7 @@ async function saveTitleRules() {
       titleSavedMsg.value = t('tags.titleRule.savedCount', { count: data.saved })
       titleDirty.value = false
       titleConflict.value = false
+      pinnedTitleUids.value = new Set()
       titleRules.value.forEach(r => { r._saved = true })
       lastTitleWrite.value = ''
       await loadRules()
@@ -550,14 +1205,8 @@ async function normalizeDb() {
   width: 100%;
 }
 
-
-
-
-
-
-
-.rules-card {
-  min-height: 400px;
+.rules-card.is-collapsed .card-header-row {
+  margin-bottom: 0;
 }
 
 .title-rules-card {
@@ -568,22 +1217,66 @@ async function normalizeDb() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 12px;
+}
+
+.collapse-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 10px 4px 4px;
+  margin-inline-start: -4px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+
+  &:hover {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface-100) 70%, transparent);
+  }
+}
+
+.collapse-chevron {
+  color: var(--text-color-secondary);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+
+  &.collapsed {
+    transform: rotate(-90deg);
+  }
 }
 
 .card-title {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--text-color);
+  margin: 0;
+}
+
+.filter-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1.5px solid var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  color: var(--text-color);
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 
 .unsaved-count {
-  font-size: 0.85rem;
+  padding: 2px 8px;
+  border: 1.5px solid var(--warning-color);
+  background: color-mix(in srgb, var(--warning-color) 14%, transparent);
+  font-size: 0.78rem;
   color: var(--warning-color);
-  margin-left: 12px;
-  font-weight: normal;
+  font-weight: 700;
 }
 
 .actions {
@@ -591,19 +1284,294 @@ async function normalizeDb() {
   gap: 8px;
 }
 
-.memphis-input,
-.memphis-select {
+.collapsible-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.22s ease, opacity 0.18s ease;
+
+  &.collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.rules-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+}
+
+.filter-search-box {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+  display: flex;
+  align-items: center;
+}
+
+.filter-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--text-color-secondary);
+  pointer-events: none;
+}
+
+.filter-search-input {
+  min-height: 34px;
+  padding-inline-start: 32px !important;
+  padding-inline-end: 28px !important;
+}
+
+.filter-input-clear {
+  position: absolute;
+  inset-inline-end: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-color);
+  }
+}
+
+.filter-select {
+  min-width: 148px;
+  max-width: 220px;
+}
+
+.filter-segmented {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+
+  button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-color-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+
+    & + button {
+      border-left: 1px solid var(--line);
+    }
+
+    &:hover {
+      color: var(--text-color);
+    }
+
+    &.active {
+      background: var(--primary-color);
+      color: var(--on-primary, #ffffff);
+    }
+  }
+}
+
+.filter-toggle-btn,
+.filter-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+  color: var(--text-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+
+  &:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-1px);
+  }
+}
+
+.filter-toggle-btn.active {
+  border-color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+}
+
+.filter-reset-btn {
+  border-color: var(--primary-color);
+}
+
+.inline-reset {
+  margin-top: 10px;
+}
+
+.tag-groups-list {
+  display: grid;
+  gap: 12px;
+}
+
+.tag-group-section {
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+}
+
+.tag-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 8px;
+  background: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+  border-bottom: 2px solid var(--line);
+
+  .tag-group-section.is-collapsed & {
+    border-bottom-color: transparent;
+  }
+}
+
+.tag-group-toggle {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  text-align: start;
+}
+
+.tag-group-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-group-badge {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-color-secondary);
+}
+
+.tag-group-unsaved {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--warning-color);
+}
+
+.tag-group-add {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--text-color);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: var(--on-primary, #ffffff);
+  }
+}
+
+.rules-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
+
+  &.group-table-wrap {
+    border: 0;
+  }
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  thead th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-color);
+    background: color-mix(in srgb, var(--surface-100) var(--surface-control-alpha, 100%), transparent);
+    border-bottom: 2px solid var(--primary-color);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--surface-200);
+    transition: background-color 0.15s ease;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--surface-100) 65%, transparent);
+    }
+
+    &.unsaved-row {
+      background: color-mix(in srgb, var(--warning-color) 10%, transparent);
+      box-shadow: inset 4px 0 0 var(--warning-color);
+    }
+
+    td {
+      padding: 8px 10px;
+      vertical-align: middle;
+    }
+  }
+}
+
+.cell-center,
+.cell-action {
+  text-align: center;
+}
+
+.memphis-input {
   width: 100%;
   padding: 6px 10px;
   border: 2px solid var(--surface-200);
-  background: var(--surface-card);
+  background: color-mix(in srgb, var(--settings-input-bg, var(--surface-card)) var(--surface-control-alpha, 100%), transparent);
   color: var(--text-color);
-  font-weight: 600;
-  transition: border-color 0.2s ease;
+  font-weight: 500;
+  transition: border-color 0.16s ease;
 
   &.compact {
-    font-size: 0.9rem;
-    font-family: 'Ubuntu Mono', 'Consolas', monospace;
+    font-size: 0.88rem;
+  }
+
+  &.mono {
+    font-family: var(--ui-font-mono);
   }
 
   &:focus {
@@ -616,24 +1584,46 @@ async function normalizeDb() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 34px;
-  border: 2px solid var(--surface-200);
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) var(--surface-control-alpha, 100%), transparent);
 
-  button { border: 0; background: transparent; color: var(--text-color); font-size: .78rem; font-weight: 600; cursor: pointer; }
-  button + button { border-left: 1px solid var(--surface-200); }
-  button.active { background: var(--primary-color); color: white; }
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button + button {
+    border-left: 1px solid var(--line);
+  }
+
+  button.active {
+    background: var(--primary-color);
+    color: var(--on-primary, #ffffff);
+  }
 }
 
 .empty-state {
   text-align: center;
-  padding: 32px;
+  padding: 28px 16px;
   color: var(--text-color-secondary);
-  font-style: italic;
+
+  p {
+    margin: 0;
+  }
 }
 
-:deep(.memphis-datatable) {
-  .unsaved-row {
-    background: color-mix(in srgb, var(--warning-color) 10%, transparent);
-    border-left: 4px solid var(--warning-color);
+@media (max-width: 700px) {
+  .filter-search-box {
+    flex: 1 1 100%;
+  }
+
+  .filter-select {
+    flex: 1 1 140px;
+    max-width: none;
   }
 }
 </style>

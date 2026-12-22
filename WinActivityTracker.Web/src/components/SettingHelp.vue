@@ -119,7 +119,8 @@ onUnmounted(() => {
   width: min(280px, calc(100vw - 36px));
   padding: 9px 11px;
   border: 2px solid var(--text-color);
-  background: var(--surface-card);
+  background: var(--flyout-bg);
+  backdrop-filter: var(--flyout-blur);
   color: var(--text-color);
   box-shadow: 4px 4px 0 color-mix(in srgb, var(--primary-color) 24%, transparent);
   font-size: .78rem;

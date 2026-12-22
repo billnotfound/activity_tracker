@@ -174,8 +174,9 @@
       </template>
     </MemphisCard>
 
-    <ProgramUsageDialog v-model:visible="usageVisible" :process="selectedProcess" :title-scope="contextScope === 'title'" :range-start="startDate" :range-end="endDate" />
+    <ProgramUsageDialog v-if="usageVisible" v-model:visible="usageVisible" :process="selectedProcess" :title-scope="contextScope === 'title'" :range-start="startDate" :range-end="endDate" />
     <ProcessActionDrawer
+      v-if="actionDrawerVisible"
       v-model:visible="actionDrawerVisible"
       :process="selectedProcess"
       :range-start="startDate"
@@ -192,6 +193,7 @@
       @return-to-menu="reopenContextMenu"
     />
     <ProcessContextMenu
+      v-if="contextMenuVisible"
       :visible="contextMenuVisible"
       @update:visible="setContextMenuVisible"
       page="history"
@@ -210,7 +212,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, inject, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { computed, reactive, ref, inject, onMounted, onUnmounted, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toLocalTime, parseUtcTs, toLocalDateString, toLocalDatetimeString, fmtShortDur } from '../../utils/time.js'
 import { mergeByProcessName } from '../../utils/process.js'
@@ -219,19 +221,35 @@ import { mergePixelIntervals, withAlpha, harmonizeChartColor } from '../../utils
 import { escapeHtml } from '../../utils/html.js'
 import { useI18n } from '../../i18n/index.js'
 import { useTheme } from '../composables/useTheme.js'
+import { useBackground } from '../../composables/useBackground.js'
+import {
+  computeTimelineStripes,
+  getBarContrastBorder,
+  optimizeTimelineRowOrder,
+  pickContrastingDailyRow,
+} from '../../utils/timelineLayout.js'
 import { echarts } from '../../utils/echartsInit.js'
 import MemphisCard from '../../components/MemphisCard.vue'
 import TimeRangePicker from '../components/TimeRangePicker.vue'
-import ProcessActionDrawer from '../components/ProcessActionDrawer.vue'
-import ProgramUsageDialog from '../components/ProgramUsageDialog.vue'
 import UiSelect from '../components/UiSelect.vue'
 import { chartTooltip, useChartTooltipAvoidance } from '../../utils/chartTooltip.js'
-import ProcessContextMenu from '../components/ProcessContextMenu.vue'
 import { Check, ChevronLeft, ChevronRight, Focus, ScanSearch, X } from '@lucide/vue'
 
+const ProcessActionDrawer = defineAsyncComponent(() => import('../components/ProcessActionDrawer.vue'))
+const ProgramUsageDialog = defineAsyncComponent(() => import('../components/ProgramUsageDialog.vue'))
+const ProcessContextMenu = defineAsyncComponent(() => import('../components/ProcessContextMenu.vue'))
+
 const apiBase = inject('apiBase')
+const pageActive = inject('pageActive', ref(true))
 const { t, locale } = useI18n()
-const { isDark, uiStyle, activeThemeId, overrides } = useTheme()
+const { appliedIsDark: isDark, uiStyle, themeRevision } = useTheme()
+const {
+  backgroundRevision,
+  hasWallpaper,
+  surfaceTransparency,
+  wallpaperDim,
+  extractedPalette,
+} = useBackground()
 const route = useRoute()
 const router = useRouter()
 
@@ -399,8 +417,9 @@ let lastRowCount = 1
 // convertToPixel breaks with few rows (single-row category bands are taller
 // than the axis-label-free estimate).
 let lastFocusedBarH = 0
-// Chart background color (--surface-card), used to paint the dim layer.
+// Chart background color (--surface-card) and adaptive dimmer fill for hover highlight.
 let surfaceCard = ''
+let hoverDimmerFill = ''
 let barGeometryDirty = true
 let hoverSuppressedUntilMove = false
 
@@ -427,6 +446,7 @@ function setCachedColor(key, color) {
 // dragging a day-sized view does not reshuffle unchanged applications.
 const stableDailyProcessRows = new Map()
 const PROCESS_ROW_CACHE_LIMIT = 500
+let lastStripeSignature = ''
 
 // Handle time change from picker
 function handleTimeChange({ start, end, valid, easterEgg }) {
@@ -447,43 +467,15 @@ function handleTimeChange({ start, end, valid, easterEgg }) {
   }
 }
 
-onMounted(async () => {
-  window.addEventListener('resize', handleResize)
-  await loadTagRules()
-  if (lifetimeController.signal.aborted) return
-  try {
-    const r = await fetch(`${apiBase}/api/settings`, { signal: lifetimeController.signal })
-    if (r.ok) {
-      const s = await r.json()
-      mergeSameProcess.value = s.mergeSameProcessSwitches ?? true
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') console.error('Failed to load settings:', e)
-  }
+let lastLoadedAt = 0
+let lastHandledQuery = ''
 
-  if (lifetimeController.signal.aborted) return
-  // Fetch oldest record to constrain time picker (async, non-blocking)
-  try {
-    const r = await fetch(`${apiBase}/api/db/stats`, { signal: lifetimeController.signal })
-    if (r.ok) {
-      const stats = await r.json()
-      if (stats.oldestRecord) {
-        const oldest = new Date(stats.oldestRecord.endsWith('Z') ? stats.oldestRecord : stats.oldestRecord + 'Z')
-        earliestDate.value = oldest
-        if ((Date.now() - oldest.getTime()) < THREE_HOURS_MS) {
-          startDate.value = oldest
-        }
-        // Check if total data span is less than 2 minutes
-        dataTooShort.value = (Date.now() - oldest.getTime()) < TWO_MIN_MS
-      } else {
-        dataTooShort.value = true
-      }
-    }
-  } catch {
-    // Fall back to 3h default on failure
-  }
+async function applyRouteQueryAndLoad({ forceReload = false } = {}) {
+  const querySig = JSON.stringify(route.query || {})
+  const hasExplicitQuery = Boolean(route.query.from || route.query.to || route.query.process || route.query.timeSelect || route.query.media)
+  const queryChanged = querySig !== lastHandledQuery
+  lastHandledQuery = querySig
 
-  if (lifetimeController.signal.aborted) return
   const queryStart = route.query.from ? new Date(String(route.query.from)) : null
   const queryEnd = route.query.to ? new Date(String(route.query.to)) : null
   if (queryStart && queryEnd && !Number.isNaN(queryStart.getTime()) && !Number.isNaN(queryEnd.getTime()) && queryEnd > queryStart) {
@@ -495,7 +487,11 @@ onMounted(async () => {
     await prepareProcessFocus(String(route.query.process))
   }
 
-  await loadData()
+  const stale = Date.now() - lastLoadedAt > 30_000
+  if (forceReload || (hasExplicitQuery && queryChanged) || !hasRenderedTimeline.value || stale) {
+    await loadData()
+    lastLoadedAt = Date.now()
+  }
   if (lifetimeController.signal.aborted) return
   if (route.query.timeSelect === '1') {
     let requestedAnomaly = null
@@ -516,11 +512,61 @@ onMounted(async () => {
     })
     router.replace({ query: { ...route.query, timeSelect: undefined, anomalyId: undefined } })
   }
+}
 
+onMounted(async () => {
+  window.addEventListener('resize', handleResize)
+  await Promise.all([
+    loadTagRules(),
+    fetch(`${apiBase}/api/settings`, { signal: lifetimeController.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(s => { if (s) mergeSameProcess.value = s.mergeSameProcessSwitches ?? true })
+      .catch(e => { if (e.name !== 'AbortError') console.error('Failed to load settings:', e) }),
+    fetch(`${apiBase}/api/db/stats`, { signal: lifetimeController.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(stats => {
+        if (!stats) return
+        if (stats.oldestRecord) {
+          const oldest = new Date(stats.oldestRecord.endsWith('Z') ? stats.oldestRecord : stats.oldestRecord + 'Z')
+          earliestDate.value = oldest
+          if ((Date.now() - oldest.getTime()) < THREE_HOURS_MS) {
+            startDate.value = oldest
+          }
+          dataTooShort.value = (Date.now() - oldest.getTime()) < TWO_MIN_MS
+        } else {
+          dataTooShort.value = true
+        }
+      })
+      .catch(() => {}),
+  ])
+
+  if (lifetimeController.signal.aborted) return
+  if (pageActive.value) {
+    await applyRouteQueryAndLoad({ forceReload: true })
+  } else {
+    // Background preload: render the default range once so switching to History is instant.
+    await loadData()
+    lastLoadedAt = Date.now()
+  }
 })
 
-// Watch for theme or design-system changes and re-render timeline
-watch([isDark, activeThemeId, uiStyle, overrides], () => {
+watch(pageActive, async (active) => {
+  if (!active) return
+  await nextTick()
+  if (timelineChart && !timelineChart.isDisposed()) {
+    timelineChart.resize()
+  }
+  await applyRouteQueryAndLoad()
+})
+
+watch(() => route.fullPath, () => {
+  if (pageActive.value && route.path === '/history') {
+    applyRouteQueryAndLoad()
+  }
+})
+
+// Watch for applied theme & background/transparency commits and re-render timeline
+watch([themeRevision, backgroundRevision], () => {
   if (timeline.value && timeline.value.length > 0) {
     renderTimeline()
   }
@@ -1674,7 +1720,7 @@ function paintDimmer() {
   ctx.clearRect(0, 0, cw, ch)
   const proc = hoveredProcess.value
   if (!proc || allBarsPx.length === 0) return
-  ctx.fillStyle = withAlpha(surfaceCard, 0.7)
+  ctx.fillStyle = hoverDimmerFill || withAlpha(surfaceCard, 0.7)
   for (const row of allBarsPx) {
     const focusedInts = []
     const bgInts = []
@@ -1820,9 +1866,22 @@ async function renderTimeline(myLoadId) {
     }
   }
 
-  // Step 2: Select Top 15 and assign rows. In daily mode a process keeps its
-  // most recent row whenever that row is free, minimizing visual reordering
-  // while guaranteeing a hard maximum of 15 rows on long ranges.
+  // Compute alternating horizontal stripe colors (solid subtle bands when opaque,
+  // translucent dark/light scrim masks when wallpaper transparency is active)
+  // before assigning rows so clashing bars can shift to a contrasting stripe.
+  const preStyle = getComputedStyle(document.documentElement)
+  const timelineStripes = computeTimelineStripes({
+    isDark: Boolean(isDark.value),
+    cardColor: preStyle.getPropertyValue('--surface-card').trim(),
+    groundColor: preStyle.getPropertyValue('--surface-ground').trim(),
+    surfaceTransparency: surfaceTransparency.value,
+    hasWallpaper: hasWallpaper.value,
+    wallpaperDimPct: wallpaperDim.value,
+    wallpaperMetrics: extractedPalette.value?.metrics || null,
+  })
+
+  // Step 2: Select Top 15 and collect candidate processes so colors can be
+  // fetched before finalizing contrast-aware row indices.
   const dayTopSet = new Map()
   const processRowsByDay = new Map()
   const globalProcessRow = new Map()
@@ -1830,6 +1889,8 @@ async function renderTimeline(myLoadId) {
   const isolatedRows = []
   const tagRowMap = new Map()
   const tagProcessDurations = new Map()
+  const dailyRankedByDay = new Map()
+  let defaultRanked = null
   let rowCount = 0
 
   if (isTagView) {
@@ -1883,12 +1944,77 @@ async function renderTimeline(myLoadId) {
     rowCount = Math.max(1, isolatedRows.length)
     for (const dk of dayStats.keys()) dayTopSet.set(dk, new Set(allProcs))
   } else if (useDailyTop) {
-    const rememberedRows = new Map(stableDailyProcessRows)
     for (const dk of [...dayStats.keys()].sort()) {
       const ranked = [...dayStats.get(dk)]
         .sort((a, b) => b[1] - a[1])
         .slice(0, TOP_PROCESS_COUNT)
         .map(entry => entry[0])
+      dailyRankedByDay.set(dk, ranked)
+      for (const proc of ranked) allProcs.add(proc)
+    }
+  } else {
+    const visibleStats = new Map()
+    for (const item of parsedSource) {
+      const clippedMs = Math.min(item._end, xAxisMax) - Math.max(item._ts, xAxisMin)
+      if (clippedMs <= 0) continue
+      visibleStats.set(item.processName, (visibleStats.get(item.processName) || 0) + clippedMs)
+    }
+    defaultRanked = [...visibleStats]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, TOP_PROCESS_COUNT)
+      .map(entry => entry[0])
+    for (const proc of defaultRanked) allProcs.add(proc)
+  }
+
+  const allProcessNames = [...allProcs]
+
+  // Step 2.5: Fetch colors for all processes (time-aware — use range start date)
+  // before finalizing contrast-aware row indices.
+  const atTime = startDate.value.toISOString()
+  const colorPromises = allProcessNames.map(async (processName) => {
+    const cacheKey = `${processName}|${atTime}`
+    const cached = getCachedColor(cacheKey)
+    if (cached) return cached
+    try {
+      const signal = activeLoadController?.signal ?? lifetimeController.signal
+      const response = await fetch(`${apiBase}/api/icons/${encodeURIComponent(processName)}?at=${encodeURIComponent(atTime)}`, { signal })
+      if (response.ok) {
+        const iconData = await response.json()
+        const color = iconData.colorPrimary || '#6B7FD7'
+        setCachedColor(cacheKey, color)
+        return color
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return '#6B7FD7'
+      console.warn(`Failed to fetch color for ${processName}:`, e)
+    }
+    setCachedColor(cacheKey, '#6B7FD7')
+    return '#6B7FD7'
+  })
+
+  const processColors = await Promise.all(colorPromises)
+  if (myLoadId !== undefined && myLoadId !== loadId) return
+  const colorMap = {}
+  allProcessNames.forEach((name, idx) => {
+    colorMap[name] = harmonizeChartColor(processColors[idx], isDark.value)
+  })
+  const tagColorMap = {}
+  for (const tag of allTags) {
+    const stats = tagProcessDurations.get(tag)
+    const dominant = stats ? [...stats].sort((a, b) => b[1] - a[1])[0]?.[0] : null
+    tagColorMap[tag] = dominant ? colorMap[dominant] : harmonizeChartColor('#8A8F9D', isDark.value)
+  }
+
+  // Finalize contrast-aware rows for default process views while keeping each
+  // process locked to a single row and longer-used apps nearest the bottom.
+  if (useDailyTop) {
+    if (timelineStripes.signature !== lastStripeSignature) {
+      stableDailyProcessRows.clear()
+      lastStripeSignature = timelineStripes.signature
+    }
+    const rememberedRows = new Map(stableDailyProcessRows)
+    for (const dk of [...dailyRankedByDay.keys()].sort()) {
+      const ranked = dailyRankedByDay.get(dk)
       const topSet = new Set(ranked)
       const assignment = new Map()
       const usedRows = new Set()
@@ -1900,14 +2026,28 @@ async function renderTimeline(myLoadId) {
         assignment.set(proc, preferred)
         usedRows.add(preferred)
       }
-      // New/conflicting processes prefer their rank, then the first free row.
-      for (let rank = 0; rank < ranked.length; rank++) {
-        const proc = ranked[rank]
-        if (assignment.has(proc)) continue
-        let row = usedRows.has(rank) ? 0 : rank
-        while (usedRows.has(row)) row++
-        assignment.set(proc, row)
-        usedRows.add(row)
+
+      if (assignment.size === 0) {
+        const { processToRow } = optimizeTimelineRowOrder(ranked, colorMap, timelineStripes.effectiveRgbs)
+        for (const [proc, row] of processToRow) {
+          assignment.set(proc, row)
+          usedRows.add(row)
+        }
+      } else {
+        // New/conflicting processes prefer a nearby contrasting-parity free row.
+        for (let rank = 0; rank < ranked.length; rank++) {
+          const proc = ranked[rank]
+          if (assignment.has(proc)) continue
+          const row = pickContrastingDailyRow(
+            rank,
+            colorMap[proc],
+            usedRows,
+            timelineStripes.effectiveRgbs,
+            TOP_PROCESS_COUNT,
+          )
+          assignment.set(proc, row)
+          usedRows.add(row)
+        }
       }
 
       for (const [proc, row] of assignment) {
@@ -1915,7 +2055,6 @@ async function renderTimeline(myLoadId) {
         rememberedRows.set(proc, row)
         if (rememberedRows.size > PROCESS_ROW_CACHE_LIMIT)
           rememberedRows.delete(rememberedRows.keys().next().value)
-        allProcs.add(proc)
         rowCount = Math.max(rowCount, row + 1)
       }
       dayTopSet.set(dk, topSet)
@@ -1923,24 +2062,19 @@ async function renderTimeline(myLoadId) {
     }
     stableDailyProcessRows.clear()
     for (const [proc, row] of rememberedRows) stableDailyProcessRows.set(proc, row)
-  } else {
-    const visibleStats = new Map()
-    for (const item of parsedSource) {
-      const clippedMs = Math.min(item._end, xAxisMax) - Math.max(item._ts, xAxisMin)
-      if (clippedMs <= 0) continue
-      visibleStats.set(item.processName, (visibleStats.get(item.processName) || 0) + clippedMs)
-    }
-    const ranked = [...visibleStats]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, TOP_PROCESS_COUNT)
-      .map(entry => entry[0])
-    const topSet = new Set(ranked)
-    ranked.forEach((proc, row) => {
+  } else if (defaultRanked !== null) {
+    lastStripeSignature = timelineStripes.signature
+    const { orderedProcesses, processToRow } = optimizeTimelineRowOrder(
+      defaultRanked,
+      colorMap,
+      timelineStripes.effectiveRgbs,
+    )
+    const topSet = new Set(orderedProcesses)
+    for (const [proc, row] of processToRow) {
       globalProcessRow.set(proc, row)
-      allProcs.add(proc)
-    })
+    }
     for (const dk of dayStats.keys()) dayTopSet.set(dk, topSet)
-    rowCount = ranked.length
+    rowCount = orderedProcesses.length
   }
 
   const getProcessRow = (processName, dayKey) => {
@@ -1989,7 +2123,6 @@ async function renderTimeline(myLoadId) {
     processList = [...processList, t('history.media.row')]
     rowCount++
   }
-  const allProcessNames = [...allProcs]
 
   console.log(`${allProcessNames.length} Top-15 processes across ${dayStats.size} days, ${rowCount} stable rows`)
 
@@ -2012,43 +2145,6 @@ async function renderTimeline(myLoadId) {
     : (rotatedXAxis ? 40 : 24)
   const plotRight = rotatedXAxis ? 36 : 24
   const gridTop = focusedProcess.value ? 26 : 16
-
-  // Step 3.5: Fetch colors for all processes (time-aware — use range start date).
-  // Keep the time-aware cache key so historical tag colors remain exact.
-  // Request debouncing prevents transient wheel positions from reaching here.
-  const atTime = startDate.value.toISOString()
-  const colorPromises = allProcessNames.map(async (processName) => {
-    const cacheKey = `${processName}|${atTime}`
-    const cached = getCachedColor(cacheKey)
-    if (cached) return cached
-    try {
-      const signal = activeLoadController?.signal ?? lifetimeController.signal
-      const response = await fetch(`${apiBase}/api/icons/${encodeURIComponent(processName)}?at=${encodeURIComponent(atTime)}`, { signal })
-      if (response.ok) {
-        const iconData = await response.json()
-        const color = iconData.colorPrimary || '#6B7FD7'
-        setCachedColor(cacheKey, color)
-        return color
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return '#6B7FD7'
-      console.warn(`Failed to fetch color for ${processName}:`, e)
-    }
-    setCachedColor(cacheKey, '#6B7FD7')
-    return '#6B7FD7'
-  })
-
-  const processColors = await Promise.all(colorPromises)
-  const colorMap = {}
-  allProcessNames.forEach((name, idx) => {
-    colorMap[name] = harmonizeChartColor(processColors[idx], isDark.value)
-  })
-  const tagColorMap = {}
-  for (const tag of allTags) {
-    const stats = tagProcessDurations.get(tag)
-    const dominant = stats ? [...stats].sort((a, b) => b[1] - a[1])[0]?.[0] : null
-    tagColorMap[tag] = dominant ? colorMap[dominant] : harmonizeChartColor('#8A8F9D', isDark.value)
-  }
 
   console.log('Rendering', parsedTimeline.length, `records (${useDailyTop ? 'daily' : 'range'} Top 15)`)
 
@@ -2180,8 +2276,10 @@ async function renderTimeline(myLoadId) {
 
     const end = item._ts + item.durationSeconds * 1000
     const color = item._tag ? tagColorMap[item._tag] : colorMap[item.processName]
-
-    const focusStyle = { color, borderColor: color, borderWidth: 0 }
+    const contrastBorder = getBarContrastBorder(color, timelineStripes.effectiveRgbs[rowIdx & 1])
+    const focusStyle = contrastBorder
+      ? { color, borderColor: contrastBorder.borderColor, borderWidth: contrastBorder.borderWidth }
+      : { color, borderColor: color, borderWidth: 0 }
     focusedWindows.push({
       name: item.displayName || displayProcessName(item.processName),
       value: [rowIdx, item._ts, end, item.durationSeconds],
@@ -2561,6 +2659,9 @@ async function renderTimeline(myLoadId) {
   const computedStyle = getComputedStyle(document.documentElement)
   const tooltipBg = computedStyle.getPropertyValue('--surface-card').trim()
   surfaceCard = tooltipBg
+  hoverDimmerFill = timelineStripes.isTransparentMode
+    ? `rgba(${timelineStripes.baseRgb[0]}, ${timelineStripes.baseRgb[1]}, ${timelineStripes.baseRgb[2]}, 0.62)`
+    : withAlpha(tooltipBg, 0.7)
   const tooltipText = computedStyle.getPropertyValue('--text-color').trim()
   const textSecondary = computedStyle.getPropertyValue('--text-color-secondary').trim() || tooltipText
   const secondaryColor = computedStyle.getPropertyValue('--secondary-color').trim()
@@ -2568,6 +2669,8 @@ async function renderTimeline(myLoadId) {
   const surface200 = computedStyle.getPropertyValue('--surface-200').trim()
   const fontSans = computedStyle.getPropertyValue('--ui-font-sans').trim() || 'sans-serif'
   const fontMono = computedStyle.getPropertyValue('--ui-font-mono').trim() || 'monospace'
+  const textStrokeColor = computedStyle.getPropertyValue('--chart-text-stroke-color').trim() || 'transparent'
+  const textStrokeWidth = parseFloat(computedStyle.getPropertyValue('--chart-text-stroke-width')) || 0
 
   function renderIdleRect(params, api) {
     const startX = api.coord([api.value(0), 0])[0]
@@ -2630,7 +2733,7 @@ async function renderTimeline(myLoadId) {
       style: {
         text: fmtShortDur(api.value(3)),
         fill: tooltipText,
-        stroke: tooltipBg,
+        stroke: textStrokeWidth > 0 ? textStrokeColor : tooltipBg,
         lineWidth: 3,
         paintOrder: 'stroke',
         font: `600 11px ${fontMono}`,
@@ -2641,6 +2744,7 @@ async function renderTimeline(myLoadId) {
   }
 
   const option = {
+    backgroundColor: 'transparent',
     animation: false,
     // progressive is disabled on purpose: with ECharts 6.1, custom-series
     // chunks advance via the animation timeline, so animation: false leaves
@@ -2677,6 +2781,8 @@ async function renderTimeline(myLoadId) {
           formatter: timeFormatter,
           rotate: rotatedXAxis ? 15 : 0,
           hideOverlap: true,
+          textBorderColor: textStrokeColor,
+          textBorderWidth: textStrokeWidth,
         },
         axisLine: {
           show: true,
@@ -2717,15 +2823,15 @@ async function renderTimeline(myLoadId) {
           overflow: 'truncate',
           margin: 12,
           interval: 0,
+          textBorderColor: textStrokeColor,
+          textBorderWidth: textStrokeWidth,
         },
         axisLine: { show: showRowLabels, lineStyle: { color: borderColor, width: 1 } },
         axisTick: { show: false },
         splitArea: {
-          show: true,
+          show: rowCount > 0,
           areaStyle: {
-            color: isDark.value
-              ? ['rgba(255, 255, 255, 0.032)', 'rgba(255, 255, 255, 0)']
-              : ['rgba(15, 23, 42, 0.028)', 'rgba(15, 23, 42, 0)'],
+            color: timelineStripes.cssColors,
           },
         },
         splitLine: {
