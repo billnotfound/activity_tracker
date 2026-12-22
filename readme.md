@@ -20,6 +20,7 @@ Storage usage: ~1 MB/Day. (~0.5 MB/day if compress is on) Tracks focus changes, 
 First, you may want to get the code.
 ```bash
     git clone https://github.com/billnotfound/activity_tracker.git
+    cd activity_tracker
 ```
 
 Then restore dependencies.
